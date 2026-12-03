@@ -51,11 +51,14 @@ module.exports = {
 			name: 'router-adapters-stay-clean',
 			severity: 'error',
 			comment:
-				'Router adapter entries (next.ts, react-router.ts) must only import from types/, not from components or other adapters.',
+				'Router adapter entries (next.ts, react-router.ts) must only import from types/, not from components or other adapters. utils/readableQuery is the one exception: a dependency-free helper every router adapter writes the URL through.',
 			from: { path: 'packages/listkit/src/(next|react-router)\\.ts$' },
 			to: {
 				path: 'packages/listkit/src',
-				pathNot: 'packages/listkit/src/types/',
+				pathNot: [
+					'packages/listkit/src/types/',
+					'packages/listkit/src/utils/readableQuery\\.ts$',
+				],
 			},
 		},
 	],
