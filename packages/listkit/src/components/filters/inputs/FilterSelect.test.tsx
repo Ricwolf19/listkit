@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FilterSelect } from './FilterSelect'
 
-afterEach(cleanup)
+afterEach(() => {
+	cleanup()
+	vi.restoreAllMocks()
+})
 
 const OPTIONS = ['Small', 'Medium', 'Large'].map(label => ({
 	value: label.toLowerCase(),
@@ -70,5 +73,75 @@ describe('FilterSelect while the page scrolls', () => {
 
 		expect(trigger.getAttribute('aria-expanded')).toBe('true')
 		expect(focus).not.toHaveBeenCalled()
+	})
+})
+
+describe('FilterSelect inline, as the touch sheet renders it', () => {
+	const openInline = () => {
+		render(
+			<FilterSelect
+				value='large'
+				onChange={vi.fn()}
+				options={OPTIONS}
+				placeholder='Any size'
+				inline
+			/>
+		)
+		const trigger = screen.getByRole('combobox')
+		fireEvent.click(trigger)
+		return { trigger, search: screen.getByPlaceholderText('Buscar…') }
+	}
+
+	it('renders the menu in the flow, under its trigger, not in a portal', () => {
+		const { trigger, search } = openInline()
+
+		expect(trigger.parentElement?.contains(search)).toBe(true)
+		expect(search.closest('[data-lk-popup]')).toBeNull()
+	})
+
+	it('leaves the search box for a tap instead of summoning the keyboard', () => {
+		const { search } = openInline()
+
+		expect(document.activeElement).not.toBe(search)
+	})
+
+	it('brings the whole menu into view when it opens', () => {
+		const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+		openInline()
+
+		expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+	})
+
+	it('stays open while the sheet scrolls, since it scrolls with it', () => {
+		const { trigger, search } = openInline()
+		fireEvent.change(search, { target: { value: 'med' } })
+		fireEvent.touchMove(window)
+		fireEvent.scroll(document)
+
+		expect(trigger.getAttribute('aria-expanded')).toBe('true')
+		expect(optionLabels()).toEqual(['Medium'])
+	})
+
+	it('still closes on a press outside and picks on a tap', () => {
+		const onChange = vi.fn()
+		render(
+			<FilterSelect
+				value=''
+				onChange={onChange}
+				options={OPTIONS}
+				placeholder='Any size'
+				inline
+			/>
+		)
+		const trigger = screen.getByRole('combobox')
+		fireEvent.click(trigger)
+		fireEvent.click(screen.getByRole('button', { name: 'Small' }))
+
+		expect(onChange).toHaveBeenCalledWith('small')
+		expect(trigger.getAttribute('aria-expanded')).toBe('false')
+
+		fireEvent.click(trigger)
+		fireEvent.mouseDown(document.body)
+		expect(trigger.getAttribute('aria-expanded')).toBe('false')
 	})
 })

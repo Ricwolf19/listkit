@@ -33,6 +33,11 @@ export type DynamicFilterProps = {
 	 * nothing to open and nothing to reach.
 	 */
 	autoFocus?: boolean
+	/**
+	 * Render a select's menu in the page flow instead of floating it: the
+	 * sidebar sets it on touch devices. @see FilterSelectProps.inline
+	 */
+	inline?: boolean
 	colorTheme?: ColorTheme
 }
 
@@ -42,6 +47,7 @@ export function DynamicFilter({
 	value,
 	onChange,
 	autoFocus = false,
+	inline = false,
 	colorTheme,
 }: DynamicFilterProps) {
 	switch (def.type) {
@@ -65,6 +71,7 @@ export function DynamicFilter({
 					placeholder={def.placeholder}
 					searchable={def.searchable}
 					autoOpen={autoFocus}
+					inline={inline}
 					colorTheme={colorTheme}
 				/>
 			)

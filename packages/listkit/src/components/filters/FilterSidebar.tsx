@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 
 import { useLabels } from '../../context/ListKitContext'
 import { arrangeSections } from '../../filters/arrange'
+import { useCanHover } from '../../hooks/useCanHover'
 import { useFilters } from '../../hooks/useFilters'
 import type { ListParams } from '../../hooks/useListParams'
 import { type ColorTheme, getColorTheme } from '../../theme/colorTheme'
@@ -148,6 +149,10 @@ function FilterField({
 	colorTheme: ColorTheme
 	hasGrid: boolean
 }) {
+	// On touch a select's menu joins the sheet's flow: a floating one is pinned
+	// to the screen, and iOS lifts it off the top when its search box opens the
+	// keyboard. The sheet's own fields never had that problem.
+	const inline = !useCanHover()
 	return (
 		<div
 			className={cn(
@@ -167,6 +172,7 @@ function FilterField({
 				def={def}
 				value={value}
 				onChange={onChange}
+				inline={inline}
 				colorTheme={colorTheme}
 			/>
 		</div>
