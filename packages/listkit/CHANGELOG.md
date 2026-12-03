@@ -1,5 +1,35 @@
 # listkit
 
+## [5.1.0](https://github.com/Ricwolf19/listkit/compare/listkit-5.0.1...listkit-5.1.0) (2026-12-03)
+
+
+### Features
+
+* **cards:** drop shadows from cards and panels ([71bd7d7](https://github.com/Ricwolf19/listkit/commit/71bd7d7a170f40399d99b26d918d2ba5e71d98f4))
+* **columns:** tell render if it draws a cell or card ([1931e0b](https://github.com/Ricwolf19/listkit/commit/1931e0b47b4158052c39c0e8abdd9e3f7539ce02))
+* **filters:** per-user saved filters ([306bbb9](https://github.com/Ricwolf19/listkit/commit/306bbb9dd2c489d9e55d63edc1b15f4aecb8b9c2))
+* **filters:** readable filter values in the URL ([6e37dac](https://github.com/Ricwolf19/listkit/commit/6e37dac8ce069e9e7c666fa9d27acfdbe6a3935f))
+* **filters:** search the options of a quick multi-select ([220b480](https://github.com/Ricwolf19/listkit/commit/220b480e59235904a60cb226854fb415e7ab217a))
+* **pagination:** spin while a page loads behind ([de27ef6](https://github.com/Ricwolf19/listkit/commit/de27ef65f5b74a9b56829ed36cf1bd20b0e81e17))
+* **row-actions:** list a quick action only in its bar ([20bc7a1](https://github.com/Ricwolf19/listkit/commit/20bc7a17cd3e9e1d817405bd76e75ff87705d929))
+* **selection:** add busy, gated and menu bulk actions ([214f270](https://github.com/Ricwolf19/listkit/commit/214f270eacf952c74018367f17c3ced670ac252d))
+* **selection:** offer select all from the first pick ([8fa8699](https://github.com/Ricwolf19/listkit/commit/8fa8699538adf0de92b0478f7bea4e9074d8797c))
+* **table:** hold to reorder columns, double-tap to fit ([2e81e97](https://github.com/Ricwolf19/listkit/commit/2e81e97d26edad74f2fee2c556ba19b412f3dcf7))
+
+
+### Bug Fixes
+
+* **columns:** read back saved page size and quick bar ([18b297c](https://github.com/Ricwolf19/listkit/commit/18b297c1fc44a3e062147d921ebe6220a843aed6))
+* **export:** neutralize spreadsheet formulas in csv cells ([f4716d9](https://github.com/Ricwolf19/listkit/commit/f4716d9aac5e6abbc86eea24c1a7abbd552a3cdd))
+* **filters:** close select menu on user scroll ([f14db3a](https://github.com/Ricwolf19/listkit/commit/f14db3aaa0f64bd5cf2236b44d96de5ddd634925))
+* **filters:** one scrolling column for multi-select ([6ed7de7](https://github.com/Ricwolf19/listkit/commit/6ed7de7a305d66bfab88c39c63691deafe6af8a5))
+* **filters:** open select menus inline on touch ([09b26cf](https://github.com/Ricwolf19/listkit/commit/09b26cfdb86c8f7bf6155ca2706c83080be1a3c9))
+* **overlays:** keep popups above the on-screen keyboard ([7a608ab](https://github.com/Ricwolf19/listkit/commit/7a608ab2dfb432763352c5cee1d98145f11cd8da))
+* **overlays:** portal the phone sheet and sidebar ([baf9baf](https://github.com/Ricwolf19/listkit/commit/baf9baf3037668350b95e13fd6a729974d2251da))
+* **popover:** keep a popup open for portal presses ([2da5b35](https://github.com/Ricwolf19/listkit/commit/2da5b35a026fb7dcaa5c65f50505628ccb70b5c3))
+* **router:** compose writes made before a re-render ([6e33e85](https://github.com/Ricwolf19/listkit/commit/6e33e85f69c25ce1c58c852285f4e7769ce7a87b))
+* **table:** make column resize and reorder touch-safe ([d47d501](https://github.com/Ricwolf19/listkit/commit/d47d501bf36c40433601decf738bf1c4f9da9a27))
+
 ## [5.0.1](https://github.com/Ricwolf19/listkit/compare/listkit-5.0.0...listkit-5.0.1) (2026-09-20)
 
 
