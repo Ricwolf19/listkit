@@ -33,6 +33,7 @@ import { useListParams } from '../hooks/useListParams'
 import type { ShortcutHandlers } from '../hooks/useListShortcuts'
 import { useListState } from '../hooks/useListState'
 import { useRowSelection } from '../hooks/useRowSelection'
+import { useSavedFilters } from '../hooks/useSavedFilters'
 import { useShortcutHelp } from '../hooks/useShortcutHelp'
 import { DEFAULT_COLOR_THEME } from '../theme/colorTheme'
 import { getSurfaceTones } from '../theme/surfaceTones'
@@ -50,6 +51,7 @@ import type {
 	UseListDataHook,
 } from '../types/data'
 import type { ExportField } from '../types/export'
+import type { FilterStorage } from '../types/filterStorage'
 import { resolveLabels } from '../types/labels'
 import { cn } from '../utils/cn'
 import { AutoCard } from './AutoCard'
@@ -171,6 +173,30 @@ export type ListViewProps<T> = {
 	 * @defaultValue localStorage
 	 */
 	columnStorage?: ColumnStorage
+	/**
+	 * Lets each user save this list's filters and sort, and open the list with
+	 * them.
+	 *
+	 * Opt-in: without it nothing is read or written. With it the Options menu
+	 * offers "Save filters" and "Reset filters", and a list that opens with no
+	 * filter in the URL starts from the saved entry instead of the filters'
+	 * `defaultValue`s and `defaultSort`. A URL that carries filters always wins
+	 * and nothing saved is applied, so a shared link opens as sent. Back it
+	 * with the user's settings to make the choice follow them across devices;
+	 * {@link localStorageFilters} keeps it in the browser.
+	 *
+	 * @example
+	 * ```tsx
+	 * <ListView config={config} adapter={adapter} filterStorage={userFilterStorage} />
+	 * ```
+	 */
+	filterStorage?: FilterStorage
+	/**
+	 * The key `filterStorage` reads and writes. Set it when one config should
+	 * keep separate saved filters in different places, or two should share one.
+	 * @defaultValue `` `listkit:filters:${config.id}` ``
+	 */
+	filterStorageKey?: string
 }
 
 /**
@@ -211,6 +237,8 @@ export function ListView<T>({
 	initialData,
 	initialQuery,
 	columnStorage,
+	filterStorage,
+	filterStorageKey,
 }: ListViewProps<T>) {
 	// One normalization pass: every feature flag, the page size, the default view
 	// and which cards renderer applies are decided here instead of at each use.
@@ -243,6 +271,24 @@ export function ListView<T>({
 	const filterSections = useMemo(() => config.filters ?? [], [config.filters])
 	const hasFilters = filterSections.length > 0
 	const searchInputId = `listkit-search-${config.id}`
+	// What a saved sort may target: a sortable column, or the config's own.
+	const sortFields = useMemo(() => {
+		const fields = (resolved.table?.columns ?? [])
+			.filter(col => col.sortable)
+			.map(col => col.sortField ?? col.key)
+		return resolved.defaultSort
+			? [...fields, resolved.defaultSort.field]
+			: fields
+	}, [resolved])
+	const savedFilters = useSavedFilters<T>({
+		storage: filterStorage,
+		storageKey: filterStorageKey ?? `listkit:filters:${config.id}`,
+		sections: filterSections,
+		params,
+		hasInitialData: !!initialData,
+		sortFields,
+		defaultSort: resolved.defaultSort,
+	})
 	const {
 		pinnedDefs,
 		quickDefs,
@@ -254,6 +300,7 @@ export function ListView<T>({
 		sections: filterSections,
 		params,
 		hasInitialData: !!initialData,
+		seed: savedFilters.seed?.filters,
 	})
 
 	// Rows-per-page choices; `false` locks the list to the config's pageSize.
@@ -431,7 +478,10 @@ export function ListView<T>({
 		defaultView: resolved.defaultView,
 		storedView: tablePrefsEnabled ? storedView : undefined,
 		onViewPersist: tablePrefsEnabled ? persistView : undefined,
-		defaultSort: resolved.defaultSort,
+		// A saved entry replaces the opening sort too — absent means unsorted.
+		defaultSort: savedFilters.seed
+			? savedFilters.seed.sort
+			: resolved.defaultSort,
 	})
 
 	// Paginating from the bottom of a long table otherwise drops the user
@@ -664,10 +714,13 @@ export function ListView<T>({
 	const inTableView = viewType === 'table'
 	const columnsAffectView = inTableView || resolved.cardSource === 'auto'
 	const optionsMenuAllowed = resolved.table?.optionsMenu !== false
+	const filterState = { filters: activeFilters, sort }
+	const filtersDirty = savedFilters.enabled && savedFilters.isDirty(filterState)
 	const showOptionsMenu =
 		optionsMenuAllowed &&
 		(exportControls.enabled ||
 			quickDefs.length > 0 ||
+			savedFilters.enabled ||
 			(inTableView && densityEnabled) ||
 			(columnsAffectView && columnControlEnabled))
 	const tableControls = showOptionsMenu ? (
@@ -708,6 +761,16 @@ export function ListView<T>({
 					? {
 							visible: quickFiltersVisible,
 							onToggle: persistQuickFilters,
+						}
+					: undefined
+			}
+			savedFilters={
+				savedFilters.enabled
+					? {
+							dirty: filtersDirty,
+							canReset: savedFilters.hasSaved || filtersDirty,
+							onSave: () => savedFilters.save(filterState),
+							onReset: savedFilters.reset,
 						}
 					: undefined
 			}

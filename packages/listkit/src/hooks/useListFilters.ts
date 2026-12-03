@@ -19,6 +19,12 @@ export type UseListFiltersOptions<T> = {
 	params: ListParams
 	/** An SSR seed means the server already answered a query; defaults must not override it. */
 	hasInitialData: boolean
+	/**
+	 * What a pristine list opens with in place of the `defaultValue`s — the
+	 * user's saved filters. `[]` opens with no filter at all, not even the
+	 * defaults.
+	 */
+	seed?: ActiveFilterValue[]
 }
 
 /** The filter surface a list renders and mutates. */
@@ -45,7 +51,7 @@ export type ListFilters<T> = {
  * Filter `defaultValue`s pre-apply on a pristine list: they are overlaid on the
  * very first render so the first fetch already carries them (no wasted
  * request), then written to the URL on mount so clearing and link-sharing work
- * through the normal paths.
+ * through the normal paths. A `seed` takes their place on that same path.
  *
  * @typeParam T - The row type.
  */
@@ -53,6 +59,7 @@ export function useListFilters<T>({
 	sections,
 	params,
 	hasInitialData,
+	seed,
 }: UseListFiltersOptions<T>): ListFilters<T> {
 	const flatDefs = useMemo(() => flattenFilters(sections), [sections])
 
@@ -60,23 +67,23 @@ export function useListFilters<T>({
 	// (cheap: a short loop over the filter definitions).
 	const urlActiveFilters = readActiveFilters(flatDefs, params.get)
 
-	const defaultActiveFilters = useMemo(
-		() => buildDefaultActiveFilters(flatDefs),
-		[flatDefs]
+	const openingFilters = useMemo(
+		() => seed ?? buildDefaultActiveFilters(flatDefs),
+		[seed, flatDefs]
 	)
 	const defaultsSeeded = useRef(false)
 	const usingDefaults =
 		!defaultsSeeded.current &&
 		!hasInitialData &&
 		urlActiveFilters.length === 0 &&
-		defaultActiveFilters.length > 0
-	const activeFilters = usingDefaults ? defaultActiveFilters : urlActiveFilters
+		openingFilters.length > 0
+	const activeFilters = usingDefaults ? openingFilters : urlActiveFilters
 
 	useEffect(() => {
 		if (defaultsSeeded.current) return
 		defaultsSeeded.current = true
 		if (hasInitialData || urlActiveFilters.length > 0) return
-		const updates = activeFiltersToParams(defaultActiveFilters)
+		const updates = activeFiltersToParams(openingFilters)
 		if (Object.keys(updates).length > 0) params.setMany(updates)
 		// Mount-only: defaults seed the initial view; later edits/clears win.
 		// eslint-disable-next-line react-hooks/exhaustive-deps

@@ -115,6 +115,14 @@ export type ListLabels = {
 	quickFilters: string
 	/** Options menu: toggle that shows/hides the quick-filter bar. */
 	showQuickFilters: string
+	/** Options menu: heading of the saved-filters section (shown with a `filterStorage`). */
+	savedFilters: string
+	/** Options menu: saves the applied filters and sort as the user's own. */
+	saveFilters: string
+	/** Options menu: drops the saved filters and re-applies the list's defaults. */
+	resetFilters: string
+	/** Hint on "save filters" while the applied filters differ from the saved ones. */
+	unsavedFilters: string
 	/** Empty-state title when there are no rows. */
 	empty: string
 	/** Error message when the adapter fails. */
@@ -203,6 +211,10 @@ export const DEFAULT_LABELS: ListLabels = {
 	actionsColumn: 'Actions',
 	quickFilters: 'Quick filters',
 	showQuickFilters: 'Show quick filters',
+	savedFilters: 'Saved filters',
+	saveFilters: 'Save filters',
+	resetFilters: 'Reset filters',
+	unsavedFilters: 'Unsaved changes',
 	empty: 'No results',
 	error: 'Failed to load data.',
 	loading: 'Loading…',
@@ -300,6 +312,10 @@ export const ES_LABELS: ListLabels = {
 	actionsColumn: 'Acciones',
 	quickFilters: 'Filtros fijos',
 	showQuickFilters: 'Mostrar filtros fijos',
+	savedFilters: 'Filtros guardados',
+	saveFilters: 'Guardar filtros',
+	resetFilters: 'Restablecer filtros',
+	unsavedFilters: 'Cambios sin guardar',
 	empty: 'Sin resultados',
 	error: 'No se pudieron cargar los datos.',
 	loading: 'Cargando…',

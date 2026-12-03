@@ -137,12 +137,17 @@ export {
 } from './hooks/useRowSelection'
 export { useViewType, type ViewTypePersistence } from './hooks/useViewType'
 
-// Column preferences (custom persistence)
+// Persistence: column preferences and saved filters (custom backends)
 export {
 	type ColumnPrefs,
 	type ColumnStorage,
 	localStorageColumns,
 } from './types/columns'
+export {
+	type FilterStorage,
+	localStorageFilters,
+	type SavedFilters,
+} from './types/filterStorage'
 
 // Data layer (built-in adapters; more live in listkit/adapters)
 export {

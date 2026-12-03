@@ -64,6 +64,7 @@ Every section below is also a searchable page on [thekits.dev](https://thekits.d
   - [Empty state](#empty-state)
   - [Keyboard shortcuts](#keyboard-shortcuts)
   - [Saved view preferences](#saved-view-preferences)
+  - [Saved filters](#saved-filters)
   - [Optimized images (`ListImage`)](#optimized-images-listimage)
   - [Table UX: sticky header, density, reorder, resize](#table-ux-sticky-header-density-reorder-resize)
   - [Custom cards with actions and theme](#custom-cards-with-actions-and-theme)
@@ -101,6 +102,7 @@ Every section below is also a searchable page on [thekits.dev](https://thekits.d
 - **Keyboard shortcuts** — `⌘ K` focus search, `+` open filters, `Shift + V` toggle view, `Shift + D` toggle row density, `-` remove the last filter, `←`/`→` previous/next page, `Shift + ←`/`Shift + →` first/last page.
 - **Header slots** — drop quick metrics/badges above the title with `headerContent={{ left, center, right }}`.
 - **Column manager** — `table.columnControl` lets users hide/show and reorder columns; persisted to localStorage (or your own `ColumnStorage`).
+- **Saved filters** — pass a `filterStorage` and each user can save a list's filters and sort, and open it with them; a link that carries filters still opens as sent.
 - **CSV export** — add a toolbar export button with `export`: current page by default; "export all" is auto-detected for in-memory `data`, or wired via `fetchAll` for a server source (no browser page-loop). Respects the visible columns and their order, with per-column `exportValue`/`exportable`.
 - **Row selection & bulk actions** — `selection` adds checkboxes and a selection bar with your bulk actions. Selection is key-based, survives pagination, and clears when the dataset changes; pairs with "export selected".
 - **Optimized images** — `<ListImage>` for dense tables/cards: lazy-load, async decode, a shimmer placeholder, an error fallback, and a `next/image` injection slot.
@@ -361,6 +363,8 @@ const filters: FilterDefinition<Order>[] = [
 A `date-range` the **picker** produces carries absolute instants (`…T06:00:00.000Z`), not bare days: the operator picks a local day, and only the client knows their timezone, so it converts before the value travels — `from` at local 00:00, `to` at local 23:59:59.999. Left as a bare `YYYY-MM-DD`, the server read it as UTC midnight and shifted the whole window for anyone west of UTC. A hand-written `YYYY-MM-DD` still works and still means the whole day: both the in-memory matcher and the Mongo builder extend a date-only `to` to end-of-day, and neither touches a value that already carries a time.
 
 Defaults seed the **initial** view only: they're applied on the first render (so the first fetch already includes them) and written to the URL, after which the user's edits/clears always win. Lists rendered with `initialData` (SSR) are left as-is — apply the defaults in your server query instead.
+
+With a `filterStorage`, a user's [saved filters](#saved-filters) take the defaults' place on that same path.
 
 ### Column sorting
 
@@ -979,6 +983,42 @@ const dbColumnStorage: ColumnStorage = {
 ```
 
 `get`/`set` are **synchronous** so the table paints the right columns on the first frame. To back an async store, hydrate a cache up front (from a server-rendered value or a one-time fetch), have `get` read that cache, and let `set` fire the write in the background — as above.
+
+### Saved filters
+
+Let each user keep their own filter configuration per list: pass a `filterStorage` and the Options menu gains a **Saved filters** section.
+
+- **Save filters** stores the applied filters and the sort. It is enabled, with a dot, while they differ from what the list opens with.
+- **Reset filters** removes the saved entry and re-applies the config's `defaultValue`s and `defaultSort` — unlike "Clear all", which applies nothing.
+
+A list that opens with **no filter in the URL** starts from the saved entry instead of the defaults: the saved filters replace the `defaultValue`s and the saved sort replaces `defaultSort`, under exactly the condition the defaults seed, and the first fetch already carries them. A URL that carries filters wins outright and nothing saved is applied, so a shared link opens as sent; an explicit `sort` in the URL still wins over the saved one. Lists rendered with `initialData` (SSR) are not seeded.
+
+It is **opt-in**: without `filterStorage` nothing is read, written or rendered. Storage is touched only on mount (one read) and on the user's own clicks (`set` on save, `remove` on reset) — never from a render or an effect, so a config rebuilt every render cannot overwrite what the user saved.
+
+```tsx
+import { type FilterStorage, ListView } from 'listkit'
+
+// Per user: the key is per list, the user scope is yours.
+const userFilterStorage = (userId: string): FilterStorage => ({
+	get: key => settings.get(`${userId}:${key}`) ?? null,
+	set: (key, value) => {
+		settings.set(`${userId}:${key}`, value)
+		void api.saveListFilters(userId, key, value)
+	},
+	remove: key => {
+		settings.delete(`${userId}:${key}`)
+		void api.deleteListFilters(userId, key)
+	},
+})
+
+<ListView config={config} adapter={adapter} filterStorage={userFilterStorage(user.id)} />
+```
+
+`localStorageFilters` is a ready-made browser backend, shared by everyone on that browser profile. The key defaults to `` `listkit:filters:${config.id}` ``; pass `filterStorageKey` to separate or share entries between mounts.
+
+The entry is structured, not a URL string — `{ v: 1, filters: { [filterId]: value }, sort? }`, the values in the shape `query.filters` carries — and it is validated against the list's current filters on every read: an unknown filter id or a value of the wrong shape is dropped, a sort on a field the list can no longer sort by falls back to `defaultSort`, and an entry that is not version 1 counts as nothing saved. `{}` saves "no filters", which also keeps the defaults off; no `sort` opens unsorted. The search box and page are not saved. Like `columnStorage`, `get`/`set`/`remove` are synchronous: hydrate a cache up front for an async store.
+
+The actions live in the Options menu, so `table.optionsMenu: false` hides them (the saved entry still seeds).
 
 ### Optimized images (`ListImage`)
 

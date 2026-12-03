@@ -1,4 +1,11 @@
-import { FileDown, Loader2, Settings, Table2 } from 'lucide-react'
+import {
+	FileDown,
+	Loader2,
+	RotateCcw,
+	Save,
+	Settings,
+	Table2,
+} from 'lucide-react'
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -31,6 +38,15 @@ export type TableOptionsMenuProps = {
 	columns?: ColumnManagerProps
 	/** Show/hide the quick-filter bar. Omit when the list declares no quick filters. */
 	quickFilters?: { visible: boolean; onToggle: (visible: boolean) => void }
+	/** Save or reset the user's filters. Omit when no filter storage is active. */
+	savedFilters?: {
+		/** The applied filters or sort differ from what the list opens with. */
+		dirty: boolean
+		/** There is something to reset: a saved entry, or filters off their defaults. */
+		canReset: boolean
+		onSave: () => void
+		onReset: () => void
+	}
 	colorTheme?: ColorTheme
 }
 
@@ -58,16 +74,18 @@ function Section({
 }
 
 /**
- * One toolbar button that folds the table's secondary controls — density,
- * export, and the column manager — into a single popover, so enabling several
- * features never floods the toolbar. Only the sections you pass are shown, and
- * the essentials (view toggle, result count) stay in the toolbar itself.
+ * One toolbar button that folds the list's secondary controls — density,
+ * export, the column manager, saved filters — into a single popover, so
+ * enabling several features never floods the toolbar. Only the sections you
+ * pass are shown, and the essentials (view toggle, result count) stay in the
+ * toolbar itself.
  */
 export function TableOptionsMenu({
 	density,
 	exportControl,
 	columns,
 	quickFilters,
+	savedFilters,
 	colorTheme = 'red',
 }: TableOptionsMenuProps) {
 	const labels = useLabels()
@@ -90,10 +108,11 @@ export function TableOptionsMenu({
 	useOutsideClick(ref, open, onOutside)
 	useEscapeKey(open, close)
 
-	if (!density && !exportControl && !columns && !quickFilters) return null
+	if (!density && !exportControl && !columns && !quickFilters && !savedFilters)
+		return null
 
 	const exporting = exportControl?.exporting ?? false
-	const exportItem =
+	const menuItem =
 		'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-gray-700 dark:text-gray-300 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50'
 
 	const overlay = (
@@ -133,7 +152,7 @@ export function TableOptionsMenu({
 					<div className='divide-y divide-gray-100 dark:divide-gray-700'>
 						{quickFilters && (
 							<Section title={labels.quickFilters}>
-								<label className={cn(exportItem, 'justify-between')}>
+								<label className={cn(menuItem, 'justify-between')}>
 									<span>{labels.showQuickFilters}</span>
 									<Checkbox
 										checked={quickFilters.visible}
@@ -142,6 +161,39 @@ export function TableOptionsMenu({
 										aria-label={labels.showQuickFilters}
 									/>
 								</label>
+							</Section>
+						)}
+
+						{savedFilters && (
+							<Section title={labels.savedFilters}>
+								<button
+									type='button'
+									className={menuItem}
+									disabled={!savedFilters.dirty}
+									onClick={savedFilters.onSave}
+									title={savedFilters.dirty ? labels.unsavedFilters : undefined}
+								>
+									<Save className={cn('h-4 w-4', theme.accentText)} />
+									{labels.saveFilters}
+									{savedFilters.dirty && (
+										<span
+											aria-hidden='true'
+											className={cn(
+												'ml-auto h-2 w-2 shrink-0 rounded-full',
+												theme.primaryBg
+											)}
+										/>
+									)}
+								</button>
+								<button
+									type='button'
+									className={menuItem}
+									disabled={!savedFilters.canReset}
+									onClick={savedFilters.onReset}
+								>
+									<RotateCcw className={cn('h-4 w-4', theme.accentText)} />
+									{labels.resetFilters}
+								</button>
 							</Section>
 						)}
 
@@ -173,7 +225,7 @@ export function TableOptionsMenu({
 							<Section title={labels.exportData}>
 								<button
 									type='button'
-									className={exportItem}
+									className={menuItem}
 									disabled={exporting}
 									onClick={() => {
 										setOpen(false)
@@ -194,7 +246,7 @@ export function TableOptionsMenu({
 							<Section title={labels.exportData}>
 								<button
 									type='button'
-									className={exportItem}
+									className={menuItem}
 									disabled={exporting}
 									onClick={() => {
 										setOpen(false)
@@ -207,7 +259,7 @@ export function TableOptionsMenu({
 								{exportControl.onExportAll && (
 									<button
 										type='button'
-										className={exportItem}
+										className={menuItem}
 										disabled={exporting}
 										onClick={() => {
 											setOpen(false)

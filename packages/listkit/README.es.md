@@ -62,6 +62,7 @@ Cada sección de abajo es también una página con buscador en [thekits.dev](htt
   - [Estado vacío](#estado-vacío)
   - [Atajos de teclado](#atajos-de-teclado)
   - [Preferencias de vista guardadas](#preferencias-de-vista-guardadas)
+  - [Filtros guardados](#filtros-guardados)
   - [Imágenes optimizadas (`ListImage`)](#imágenes-optimizadas-listimage)
   - [UX de tabla: encabezado fijo, densidad, reordenar, redimensionar](#ux-de-tabla-encabezado-fijo-densidad-reordenar-redimensionar)
   - [Tarjetas personalizadas con acciones y tema](#tarjetas-personalizadas-con-acciones-y-tema)
@@ -99,6 +100,7 @@ Cada sección de abajo es también una página con buscador en [thekits.dev](htt
 - **Atajos de teclado** — `⌘ K` enfoca búsqueda, `+` abre filtros, `Shift + V` cambia la vista, `Shift + D` cambia la densidad, `-` quita el último filtro, `←`/`→` página anterior/siguiente, `Shift + ←`/`Shift + →` primera/última página.
 - **Slots de encabezado** — coloca métricas/badges sobre el título con `headerContent={{ left, center, right }}`.
 - **Gestor de columnas** — `table.columnControl` permite ocultar/mostrar y reordenar columnas; persiste en localStorage (o tu propio `ColumnStorage`).
+- **Filtros guardados** — pasa un `filterStorage` y cada usuario puede guardar los filtros y el orden de una lista, y abrirla con ellos; un enlace que trae filtros sigue abriendo tal como se envió.
 - **Exportar a CSV** — agrega un botón de exportación en el toolbar con `export`: página actual por defecto; "exportar todo" se autodetecta para `data` en memoria, o se conecta con `fetchAll` para una fuente en el servidor (sin recorrer el adaptador página por página). Respeta las columnas visibles y su orden, con `exportValue`/`exportable` por columna.
 - **Selección de filas y acciones masivas** — `selection` agrega checkboxes y una barra de selección con tus acciones masivas. La selección es por clave, sobrevive a la paginación y se limpia cuando cambia el dataset; combina con "exportar selección".
 - **Imágenes optimizadas** — `<ListImage>` para tablas/tarjetas densas: lazy-load, decodificación asíncrona, placeholder shimmer, fallback de error y un slot para inyectar `next/image`.
@@ -359,6 +361,8 @@ const filters: FilterDefinition<Order>[] = [
 Un `date-range` que produce el **picker** lleva instantes absolutos (`…T06:00:00.000Z`), no días pelones: el operador elige un día local y solo el cliente conoce su zona horaria, así que convierte antes de que el valor viaje — `from` a las 00:00 locales, `to` a las 23:59:59.999. Dejado como `YYYY-MM-DD` pelón, el servidor lo leía como medianoche UTC y recorría toda la ventana para quien estuviera al oeste de UTC. Un `YYYY-MM-DD` escrito a mano sigue funcionando y sigue significando el día completo: tanto el matcher en memoria como el builder de Mongo extienden un `to` sin hora al fin del día, y ninguno toca un valor que ya trae hora.
 
 Los valores por defecto solo siembran la vista **inicial**: se aplican en el primer render (así el primer fetch ya los incluye) y se escriben en la URL; después, las ediciones/limpiezas del usuario siempre ganan. Las listas con `initialData` (SSR) se dejan intactas — aplica los defaults en tu query del servidor.
+
+Con un `filterStorage`, los [filtros guardados](#filtros-guardados) de cada usuario toman el lugar de los defaults por ese mismo camino.
 
 ### Ordenamiento de columnas
 
@@ -987,6 +991,42 @@ const dbColumnStorage: ColumnStorage = {
 ```
 
 `get`/`set` son **síncronos** para que la tabla pinte las columnas correctas en el primer frame. Para respaldarlo con un store asíncrono, hidrata un caché por adelantado (desde un valor renderizado en el servidor o un fetch único), haz que `get` lea ese caché y deja que `set` dispare la escritura en segundo plano — como arriba.
+
+### Filtros guardados
+
+Cada usuario puede conservar su propia configuración de filtros por lista: pasa un `filterStorage` y el menú de opciones gana una sección **Filtros guardados** (con `ES_LABELS`).
+
+- **Guardar filtros** guarda los filtros aplicados y el orden. Se habilita, con un punto, mientras difieren de aquello con lo que abre la lista.
+- **Restablecer filtros** borra lo guardado y vuelve a aplicar los `defaultValue` y el `defaultSort` de la config — a diferencia de "Limpiar todo", que no aplica nada.
+
+Una lista que abre **sin filtros en la URL** arranca desde lo guardado en vez de los defaults: los filtros guardados reemplazan a los `defaultValue` y el orden guardado a `defaultSort`, exactamente bajo la condición en que siembran los defaults, y el primer fetch ya los lleva. Una URL que trae filtros gana por completo y no se aplica nada de lo guardado, así que un enlace compartido abre tal como se mandó; un `sort` explícito en la URL también le gana al guardado. Las listas con `initialData` (SSR) no se siembran.
+
+Es **opt-in**: sin `filterStorage` no se lee, escribe ni renderiza nada. El storage se toca solo al montar (una lectura) y en los clics del propio usuario (`set` al guardar, `remove` al restablecer) — nunca desde un render o un efecto, así que una config reconstruida en cada render no puede sobrescribir lo que el usuario guardó.
+
+```tsx
+import { type FilterStorage, ListView } from 'listkit'
+
+// Por usuario: la llave es por lista, el alcance de usuario es tuyo.
+const userFilterStorage = (userId: string): FilterStorage => ({
+	get: key => settings.get(`${userId}:${key}`) ?? null,
+	set: (key, value) => {
+		settings.set(`${userId}:${key}`, value)
+		void api.saveListFilters(userId, key, value)
+	},
+	remove: key => {
+		settings.delete(`${userId}:${key}`)
+		void api.deleteListFilters(userId, key)
+	},
+})
+
+<ListView config={config} adapter={adapter} filterStorage={userFilterStorage(user.id)} />
+```
+
+`localStorageFilters` es un backend de navegador listo para usar, compartido por todos en ese perfil del navegador. La llave por defecto es `` `listkit:filters:${config.id}` ``; pasa `filterStorageKey` para separar o compartir entradas entre montajes.
+
+La entrada es estructurada, no un string de URL — `{ v: 1, filters: { [filterId]: value }, sort? }`, con los valores en la forma que lleva `query.filters` — y se valida contra los filtros actuales de la lista en cada lectura: un id de filtro desconocido o un valor con la forma equivocada se descarta, un orden sobre un campo que la lista ya no puede ordenar cae a `defaultSort`, y una entrada que no es versión 1 cuenta como nada guardado. `{}` guarda "sin filtros", lo que también deja fuera los defaults; sin `sort` abre sin orden. La búsqueda y la página no se guardan. Igual que `columnStorage`, `get`/`set`/`remove` son síncronos: hidrata un caché por adelantado para un store asíncrono.
+
+Las acciones viven en el menú de opciones, así que `table.optionsMenu: false` las oculta (lo guardado sigue sembrando).
 
 ### Imágenes optimizadas (`ListImage`)
 
