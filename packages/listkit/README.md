@@ -622,9 +622,12 @@ click, which is what separates "nothing happened" from "working on it":
 **Quick actions.** Mark an action `quick` (it needs an `icon`) and, on
 hover-capable devices, hovering the `•••` slides it out to the left as an icon
 button on the row's own line — one click for the action an operator reaches for
-on every row. It is a shortcut, not the only path: the action still appears in
-the `•••` menu, so on touch — where hover does not exist — nothing is lost, it
-just lives one tap deeper.
+on every row. Where the bar exists the action leaves the `•••` menu, so it is
+never offered twice; on touch — where hover does not exist — there is no bar
+and the action is an ordinary menu item, so nothing is lost. Set
+`rowActionsQuickInMenu: true` (or `quickInMenu` on a hand-rolled `RowActions`)
+to list it in both places, and a row whose every action is `quick` keeps them in
+the menu so `•••` never opens empty.
 
 The bar is forgiving by design: it stays interactive through a short grace
 period after the pointer leaves, so aiming across the gap between the `•••`

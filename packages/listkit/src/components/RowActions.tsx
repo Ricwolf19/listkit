@@ -54,10 +54,11 @@ export type RowAction<T> = {
 	 * icon button, on the row's own line — one click for the action an operator
 	 * reaches for on every row. Requires an `icon`.
 	 *
-	 * This is a shortcut, not the only path: the action still appears in the
-	 * `•••` menu, so on touch — where hover does not exist — nothing is lost,
-	 * it just lives one tap deeper. That duality is what keeps the
-	 * {@link ColumnDef.overlay} rule ("no hover-only actions") intact.
+	 * On touch — where hover does not exist — there is no quick bar and the
+	 * action is a plain `•••` menu item, so nothing is lost; that is what keeps
+	 * the {@link ColumnDef.overlay} rule ("no hover-only actions") intact. Where
+	 * the bar exists the action leaves the menu, unless
+	 * {@link RowActionsProps.quickInMenu} keeps it in both.
 	 */
 	quick?: boolean
 	/**
@@ -99,6 +100,14 @@ export type RowActionsProps<T> = {
 	 * @defaultValue 'trigger'
 	 */
 	quickReveal?: 'trigger' | 'row'
+	/**
+	 * Also list `quick` actions in the `•••` menu on hover-capable devices,
+	 * where the quick bar already offers them. Off by default: the same action
+	 * twice, one hover apart, read as two different things. Touch always lists
+	 * them, and so does a menu that would otherwise open empty.
+	 * @defaultValue false
+	 */
+	quickInMenu?: boolean
 }
 
 /** Shared by both variants: what this row actually offers right now. */
@@ -213,6 +222,7 @@ export function RowActions<T>({
 	variant = 'menu',
 	maxInline = 3,
 	quickReveal = 'trigger',
+	quickInMenu = false,
 }: RowActionsProps<T>) {
 	const labels = useLabels()
 	const theme = getColorTheme(colorTheme)
@@ -315,7 +325,13 @@ export function RowActions<T>({
 			? visible.filter(({ action }) => action.quick && action.icon)
 			: []
 
-	const sections = sectionByGroup(overflow, ({ action }) => action.group)
+	// A quick action already sits one hover away, so the menu keeps only the
+	// rest — unless that leaves nothing, which would turn `•••` into a trigger
+	// for an empty panel.
+	const menuOnly = overflow.filter(resolved => !quick.includes(resolved))
+	const menu = quickInMenu || menuOnly.length === 0 ? overflow : menuOnly
+
+	const sections = sectionByGroup(menu, ({ action }) => action.group)
 
 	return (
 		<div

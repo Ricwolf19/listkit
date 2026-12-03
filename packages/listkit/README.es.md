@@ -627,9 +627,12 @@ clic, que es lo que separa "no pasó nada" de "va en camino":
 **Quick actions.** Marca una acción como `quick` (necesita un `icon`) y, en
 dispositivos con hover, pasar el cursor por el `•••` la desliza hacia la
 izquierda como botón de icono, en la misma línea de la fila — un clic para la
-acción que un operador usa en cada fila. Es un atajo, no el único camino: la
-acción sigue apareciendo en el menú `•••`, así que en touch — donde el hover no
-existe — no se pierde nada, solo vive un tap más adentro.
+acción que un operador usa en cada fila. Donde existe la barra la acción sale del
+menú `•••`, así nunca se ofrece dos veces; en touch — donde el hover no existe —
+no hay barra y la acción es un elemento más del menú, así que no se pierde nada.
+Pon `rowActionsQuickInMenu: true` (o `quickInMenu` en un `RowActions` propio)
+para listarla en ambos lugares, y una fila cuyas acciones son todas `quick` las
+conserva en el menú para que `•••` nunca abra vacío.
 
 La barra perdona por diseño: sigue interactiva durante un breve periodo de
 gracia después de que el cursor sale, así apuntar cruzando el hueco entre el

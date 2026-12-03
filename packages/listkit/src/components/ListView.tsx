@@ -350,6 +350,7 @@ export function ListView<T>({
 						actions={config.rowActions!}
 						colorTheme={colorTheme}
 						quickReveal={config.rowActionsQuickReveal}
+						quickInMenu={config.rowActionsQuickInMenu}
 					/>
 				),
 			} satisfies ColumnDef<T>,
@@ -358,6 +359,7 @@ export function ListView<T>({
 		resolved.table,
 		config.rowActions,
 		config.rowActionsQuickReveal,
+		config.rowActionsQuickInMenu,
 		colorTheme,
 		labels.actionsColumn,
 	])

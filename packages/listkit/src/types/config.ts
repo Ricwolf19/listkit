@@ -720,6 +720,12 @@ export type ListConfig<T> = {
 	 * @defaultValue 'trigger'
 	 */
 	rowActionsQuickReveal?: 'trigger' | 'row'
+	/**
+	 * Also list `quick` row actions in the `•••` menu on hover-capable devices.
+	 * @see RowActionsProps.quickInMenu
+	 * @defaultValue false
+	 */
+	rowActionsQuickInMenu?: boolean
 	/** Table-view configuration. */
 	table?: TableConfig<T>
 	/** Imperative row actions delivered to renderers via {@link CardContext}. */
