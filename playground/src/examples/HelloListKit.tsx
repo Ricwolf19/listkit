@@ -1,5 +1,6 @@
 import {
 	ListView,
+	localStorageFilters,
 	// memoryAdapter,
 	serverActionAdapter,
 	useListRefresh,
@@ -49,6 +50,21 @@ const LEGENDS: Legend[] = [
 	{
 		action: 'Abre Opciones → Columnas',
 		expect: 'revela las ocultas por defecto (Proveedor, Origen…).',
+	},
+	{
+		action: 'Cambia filtros u orden y abre Opciones → Filtros guardados',
+		expect:
+			'«Guardar filtros» se habilita con un punto mientras la vista difiere de la que abre la lista.',
+	},
+	{
+		action: 'Guarda, cambia de demo y regresa',
+		expect:
+			'abre con tus filtros y tu orden: filterStorage siembra la URL limpia en lugar de los defaults. Un enlace con filtros gana.',
+	},
+	{
+		action: 'Pulsa «Restablecer filtros»',
+		expect:
+			'borra lo guardado y vuelve a aplicar los defaults (En stock, orden por nombre) — «Limpiar todo» no los aplica.',
 	},
 	{
 		action: 'Fíjate en las miniaturas al scrollear',
@@ -192,6 +208,7 @@ export function HelloListKit() {
 				data={mode === 'memory' ? PRODUCTS : undefined}
 				staleTime={mode === 'async' ? 10_000 : 0}
 				paginationVariant='sticky'
+				filterStorage={localStorageFilters}
 				headerContent={{
 					left: <Metric label='Catálogo' value={PRODUCTS.length} />,
 					right: (
