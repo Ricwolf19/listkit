@@ -78,6 +78,16 @@ export const localStorageColumns: ColumnStorage = {
 						parsed.density === 'compact' || parsed.density === 'comfortable'
 							? parsed.density
 							: undefined,
+					pageSize:
+						typeof parsed.pageSize === 'number' &&
+						Number.isInteger(parsed.pageSize) &&
+						parsed.pageSize > 0
+							? parsed.pageSize
+							: undefined,
+					quickFilters:
+						typeof parsed.quickFilters === 'boolean'
+							? parsed.quickFilters
+							: undefined,
 					view:
 						parsed.view === 'table' || parsed.view === 'cards'
 							? parsed.view
