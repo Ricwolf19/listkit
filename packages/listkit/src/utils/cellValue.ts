@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { ColumnDef } from '../types/config'
+import type { ColumnDef, ColumnRenderContext } from '../types/config'
 
 /** Booleans have no universal rendering; the active labels supply the words. */
 export type BoolLabels = { yes: string; no: string }
@@ -30,9 +30,10 @@ export function cellValue<T>(
 	item: T,
 	col: ColumnDef<T>,
 	index: number,
-	bool: BoolLabels
+	bool: BoolLabels,
+	surface: ColumnRenderContext['surface']
 ): ReactNode {
 	return col.render
-		? col.render(item, index)
+		? col.render(item, index, { surface })
 		: valueToString((item as Record<string, unknown>)[col.key], bool)
 }

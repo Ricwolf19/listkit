@@ -16,6 +16,15 @@ import type { ListLabels } from './labels'
 import type { Density, SelectionMode, ViewType } from './list'
 
 /**
+ * Where a column's value is being drawn. The auto-generated card reuses every
+ * column's `render`, and a cell built for a table row (an avatar beside a
+ * name) does not always fit a label/value line on a phone card.
+ */
+export type ColumnRenderContext = {
+	surface: 'table' | 'card'
+}
+
+/**
  * A single table column.
  *
  * @typeParam T - The row type.
@@ -36,8 +45,11 @@ export type ColumnDef<T> = {
 	header: ReactNode
 	/** Plain-text name for the column manager (falls back to a string `header`, else `key`). */
 	label?: string
-	/** Custom cell renderer. When omitted, listkit renders `String(item[key])`. */
-	render?: (item: T, index: number) => ReactNode
+	/**
+	 * Custom cell renderer. When omitted, listkit renders `String(item[key])`.
+	 * `ctx.surface` says whether it draws a table cell or an auto-card line.
+	 */
+	render?: (item: T, index: number, ctx: ColumnRenderContext) => ReactNode
 	/** Horizontal alignment of the cell content. @defaultValue 'left' */
 	align?: 'left' | 'center' | 'right'
 	/** Fixed column width (any CSS length, e.g. `'4rem'`). */

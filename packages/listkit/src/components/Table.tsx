@@ -759,7 +759,7 @@ export function Table<T>({
 									</td>
 								)}
 								{visibleColumns.map(col => {
-									const content = cellValue(item, col, i, labels)
+									const content = cellValue(item, col, i, labels, 'table')
 									// A grow column shows its value in full (never clipped).
 									const truncate = clipOf(col)
 									const clip = truncate !== false && !col.grow

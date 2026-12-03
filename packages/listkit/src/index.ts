@@ -229,6 +229,7 @@ export type {
 	BulkAction,
 	CardContext,
 	ColumnDef,
+	ColumnRenderContext,
 	ExportConfig,
 	ListActions,
 	ListConfig,

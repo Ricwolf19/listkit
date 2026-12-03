@@ -1051,6 +1051,18 @@ defineListConfig<Order>({
 
 The auto card is a starting point, not a ceiling: pass a `card` renderer as soon as a list deserves a designed one.
 
+A column's `render` receives a third argument saying where it draws — `{ surface: 'table' | 'card' }` — so one renderer can adapt a cell built for a table row to a card line without a second column:
+
+```tsx
+{
+	key: 'customer',
+	header: 'Customer',
+	render: (order, _index, { surface }) => (
+		<CompanyCell company={order.customer} avatar={surface === 'table'} />
+	),
+}
+```
+
 ### Opening sort (`defaultSort`)
 
 ```tsx

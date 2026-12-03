@@ -1059,6 +1059,18 @@ defineListConfig<Order>({
 
 La tarjeta automática es un punto de partida, no un techo: pasa un `card` en cuanto una lista merezca una diseñada.
 
+El `render` de una columna recibe un tercer argumento que dice dónde dibuja — `{ surface: 'table' | 'card' }` — así un solo renderer adapta a una línea de tarjeta una celda pensada para una fila de tabla, sin una segunda columna:
+
+```tsx
+{
+	key: 'customer',
+	header: 'Cliente',
+	render: (order, _index, { surface }) => (
+		<CompanyCell company={order.customer} avatar={surface === 'table'} />
+	),
+}
+```
+
 ### Orden inicial (`defaultSort`)
 
 ```tsx

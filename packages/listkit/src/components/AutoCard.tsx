@@ -50,7 +50,7 @@ export function AutoCard<T>({ item, index, columns, ctx }: AutoCardProps<T>) {
 			{visible.map(col => {
 				const label =
 					col.label ?? (typeof col.header === 'string' ? col.header : '')
-				const content = cellValue(item, col, index, labels)
+				const content = cellValue(item, col, index, labels, 'card')
 
 				if (!label) {
 					return (
