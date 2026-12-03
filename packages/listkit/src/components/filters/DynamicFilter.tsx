@@ -27,9 +27,10 @@ export type DynamicFilterProps = {
 	 * The sidebar renders every filter at once and must leave this off.
 	 *
 	 * Only the types with something to arm honour it: a select opens its
-	 * dropdown, text and number-range take focus. Multi-select and the range
-	 * pickers already render every control visible, so there is nothing to open
-	 * and nothing to reach.
+	 * dropdown, text and number-range take focus, and a multi-select gains an
+	 * option search box and focuses it (the sidebar has its own filter search).
+	 * The range pickers already render every control visible, so there is
+	 * nothing to open and nothing to reach.
 	 */
 	autoFocus?: boolean
 	colorTheme?: ColorTheme
@@ -73,6 +74,8 @@ export function DynamicFilter({
 					value={value as MultiSelectFilterValue | undefined}
 					onChange={onChange}
 					options={def.options ?? []}
+					searchable={autoFocus}
+					autoFocus={autoFocus}
 					colorTheme={colorTheme}
 				/>
 			)

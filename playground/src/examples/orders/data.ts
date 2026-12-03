@@ -13,6 +13,17 @@ export const PRODUCT_NAMES = [
 	'Té Verde',
 	'Molino Manual',
 	'Filtros V60',
+	'Café Orgánico Chiapas',
+	'Café Descafeinado',
+	'Prensa Francesa',
+	'Báscula Digital',
+	'Tetera Cuello de Ganso',
+	'Taza Cerámica',
+	'Jarabe de Vainilla',
+	'Leche de Avena',
+	'Chocolate Oaxaqueño',
+	'Canela en Raja',
+	'Termo Acero Inoxidable',
 ] as const
 
 export type Order = {

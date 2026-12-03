@@ -37,6 +37,10 @@ export type ListLabels = {
 	searchFilters: string
 	/** Shown when the filter quick-search matches nothing. */
 	noFilterMatches: string
+	/** Placeholder for the option search of a quick `multi-select` filter. */
+	searchOptions: string
+	/** Shown when the option search of a quick `multi-select` matches nothing. */
+	noOptionMatches: string
 	/** Placeholder for the lower bound of a `number-range` filter. */
 	rangeMin: string
 	/** Placeholder for the upper bound of a `number-range` filter. */
@@ -160,6 +164,8 @@ export const DEFAULT_LABELS: ListLabels = {
 	filtersHint: 'Adjust the filters and press Enter to apply',
 	searchFilters: 'Search filters…',
 	noFilterMatches: 'No filters match your search',
+	searchOptions: 'Search options…',
+	noOptionMatches: 'No options match your search',
 	rangeMin: 'Min',
 	rangeMax: 'Max',
 	showOptions: 'Show options',
@@ -254,6 +260,8 @@ export const ES_LABELS: ListLabels = {
 	filtersHint: 'Ajusta los filtros y presiona Enter para aplicar',
 	searchFilters: 'Buscar filtros…',
 	noFilterMatches: 'Ningún filtro coincide con tu búsqueda',
+	searchOptions: 'Buscar opciones…',
+	noOptionMatches: 'Ninguna opción coincide con tu búsqueda',
 	rangeMin: 'Mín',
 	rangeMax: 'Máx',
 	showOptions: 'Mostrar opciones',

@@ -63,4 +63,19 @@ describe('FilterMultiSelect', () => {
 		expect(list?.className).toContain('overflow-y-auto')
 		expect(list?.className).not.toContain('grid-cols-2')
 	})
+
+	// The sidebar's form submits on Enter from any input; the list must not
+	// swallow it there (only the searchable popover takes Enter and the arrows).
+	it('leaves Enter and the arrows alone without a search box', () => {
+		const onChange = vi.fn()
+		render(<Harness onChange={onChange} />)
+		const box = screen.getByRole('checkbox', { name: 'Bravo' })
+		box.focus()
+		const enter = fireEvent.keyDown(box, { key: 'Enter' })
+		const down = fireEvent.keyDown(box, { key: 'ArrowDown' })
+		expect(enter).toBe(true)
+		expect(down).toBe(true)
+		expect(onChange).not.toHaveBeenCalled()
+		expect(document.activeElement).toBe(box)
+	})
 })

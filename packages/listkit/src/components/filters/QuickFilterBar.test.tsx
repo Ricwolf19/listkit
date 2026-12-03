@@ -75,3 +75,127 @@ describe('QuickFilterPill + nested select', () => {
 		expect(screen.queryByText('Seleccionar…')).toBeNull()
 	})
 })
+
+const MULTI_DEF: FilterDefinition = {
+	id: 'state',
+	field: 'state',
+	label: 'Entidad',
+	type: 'multi-select',
+	quick: true,
+	options: [
+		{ value: 'mex', label: 'Estado de México' },
+		{ value: 'yuc', label: 'Yucatán' },
+		{ value: 'nle', label: 'Nuevo León' },
+	],
+}
+
+const renderMulti = (onApply = vi.fn(), value?: string[]) => {
+	render(
+		<QuickFilterBar
+			defs={[MULTI_DEF]}
+			activeFilters={
+				value
+					? [{ id: 'state', field: 'state', type: 'multi-select', value }]
+					: []
+			}
+			onApply={onApply}
+			onRemove={() => {}}
+		/>
+	)
+	fireEvent.click(screen.getByRole('button', { name: /^Entidad/ }))
+	return screen.getByRole('searchbox', { name: 'Search options…' })
+}
+
+describe('QuickFilterPill + multi-select search', () => {
+	it('focuses the option search when the popover opens', () => {
+		const search = renderMulti()
+		expect(document.activeElement).toBe(search)
+	})
+
+	it('filters options ignoring case and accents', () => {
+		const search = renderMulti()
+		fireEvent.change(search, { target: { value: 'YUCATAN' } })
+		expect(screen.queryByText('Yucatán')).not.toBeNull()
+		expect(screen.queryByText('Nuevo León')).toBeNull()
+		expect(screen.queryByText('Estado de México')).toBeNull()
+	})
+
+	it('keeps a hidden selection when toggling a visible option', () => {
+		const onApply = vi.fn()
+		const search = renderMulti(onApply, ['mex'])
+		fireEvent.change(search, { target: { value: 'leon' } })
+		fireEvent.click(screen.getByText('Nuevo León'))
+		expect(onApply).toHaveBeenCalledWith('state', ['mex', 'nle'])
+	})
+
+	it('shows the empty state when nothing matches', () => {
+		const search = renderMulti()
+		fireEvent.change(search, { target: { value: 'zzz' } })
+		expect(screen.queryByText('No options match your search')).not.toBeNull()
+	})
+})
+
+describe('QuickFilterPill + multi-select keyboard', () => {
+	const checkbox = (label: string) =>
+		screen.getByRole('checkbox', { name: label })
+
+	it('moves with the arrows across visible options and back to search', () => {
+		const search = renderMulti()
+		fireEvent.keyDown(search, { key: 'ArrowDown' })
+		expect(document.activeElement).toBe(checkbox('Estado de México'))
+		fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+		expect(document.activeElement).toBe(checkbox('Yucatán'))
+		fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+		fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+		expect(document.activeElement).toBe(search)
+	})
+
+	it('stops on the last option instead of wrapping', () => {
+		renderMulti()
+		checkbox('Nuevo León').focus()
+		fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+		expect(document.activeElement).toBe(checkbox('Nuevo León'))
+	})
+
+	it('only roves over the options the search leaves visible', () => {
+		const search = renderMulti()
+		fireEvent.change(search, { target: { value: 'nuevo' } })
+		fireEvent.keyDown(search, { key: 'ArrowDown' })
+		expect(document.activeElement).toBe(checkbox('Nuevo León'))
+		fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+		expect(document.activeElement).toBe(checkbox('Nuevo León'))
+	})
+
+	it('toggles the focused option with Enter and keeps the popover open', () => {
+		const onApply = vi.fn()
+		renderMulti(onApply)
+		checkbox('Yucatán').focus()
+		fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+		expect(onApply).toHaveBeenCalledWith('state', ['yuc'])
+		expect(screen.queryByRole('searchbox')).not.toBeNull()
+	})
+
+	it('toggles the first visible match with Enter in the search box', () => {
+		const onApply = vi.fn()
+		const search = renderMulti(onApply)
+		fireEvent.change(search, { target: { value: 'leon' } })
+		fireEvent.keyDown(search, { key: 'Enter' })
+		expect(onApply).toHaveBeenCalledWith('state', ['nle'])
+		expect(screen.queryByRole('searchbox')).not.toBeNull()
+	})
+
+	it('does nothing on Enter in the search box when nothing matches', () => {
+		const onApply = vi.fn()
+		const search = renderMulti(onApply)
+		fireEvent.change(search, { target: { value: 'zzz' } })
+		fireEvent.keyDown(search, { key: 'Enter' })
+		expect(onApply).not.toHaveBeenCalled()
+	})
+
+	it('still closes on Escape from an option', () => {
+		renderMulti()
+		checkbox('Yucatán').focus()
+		fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+		expect(screen.queryByRole('searchbox')).toBeNull()
+	})
+})
