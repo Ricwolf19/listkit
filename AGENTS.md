@@ -180,7 +180,7 @@ These are the load-bearing decisions. Treat any change to one as a breaking/majo
 them at build time and joins Spanish to English **by position**. Two rules follow:
 
 - They must stay **structurally parallel** — same heading count, same depth
-  sequence, no duplicate heading text. `src/readme.parity.test.ts` enforces it, so
+  sequence, no duplicate heading text. `test/readme.parity.test.ts` enforces it, so
   drift fails here rather than in a downstream build.
 - Both are in `.prettierignore`. Prettier collapses the elided-code placeholders
   in the examples (`defineListConfig<Product>({ /* … */ })` onto one line), and
