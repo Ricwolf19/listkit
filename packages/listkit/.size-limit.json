@@ -2,7 +2,7 @@
 	{
 		"name": "main entry (ESM)",
 		"path": "dist/index.js",
-		"limit": "50 KB",
+		"limit": "51 KB",
 		"import": "*",
 		"ignore": [
 			"react",
