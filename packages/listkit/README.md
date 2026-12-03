@@ -103,7 +103,7 @@ Every section below is also a searchable page on [thekits.dev](https://thekits.d
 - **Header slots** — drop quick metrics/badges above the title with `headerContent={{ left, center, right }}`.
 - **Column manager** — `table.columnControl` lets users hide/show and reorder columns; persisted to localStorage (or your own `ColumnStorage`).
 - **Saved filters** — pass a `filterStorage` and each user can save a list's filters and sort, and open it with them; a link that carries filters still opens as sent.
-- **CSV export** — add a toolbar export button with `export`: current page by default; "export all" is auto-detected for in-memory `data`, or wired via `fetchAll` for a server source (no browser page-loop). Respects the visible columns and their order, with per-column `exportValue`/`exportable`.
+- **CSV export** — add a toolbar export button with `export`: current page by default; "export all" is auto-detected for in-memory `data`, or wired via `fetchAll` for a server source (no browser page-loop). Respects the visible columns and their order, with per-column `exportValue`/`exportable`. A cell that would run as a spreadsheet formula is written as text.
 - **Row selection & bulk actions** — `selection` adds checkboxes and a selection bar with your bulk actions. Selection is key-based, survives pagination, and clears when the dataset changes; pairs with "export selected".
 - **Optimized images** — `<ListImage>` for dense tables/cards: lazy-load, async decode, a shimmer placeholder, an error fallback, and a `next/image` injection slot.
 - **Sticky header, density, reorder & resize** — opt-in `table` options (`stickyHeader`, `density`, `reorderable`, `resizable`); the user's choices persist to localStorage.
@@ -426,6 +426,8 @@ export: {
 - Set `allowExportAll: false` to force current-page-only.
 
 CSV is native (no extra dependency) and UTF-8 BOM-prefixed so Excel reads accents correctly. The helpers `exportRowsToCsv` / `rowsToCsv` / `downloadCsv` are exported for custom buttons.
+
+A cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return is written with a leading `'`, so a value a user typed (a name like `=HYPERLINK(…)`) opens as text instead of running as a formula — the [CSV injection](https://owasp.org/www-community/attacks/CSV_Injection) mitigation. A plain signed number such as `-42` stays a number. Every export path does this, the dialog and `rowsToCsv` alike.
 
 ### Configurable export (scope, fields, order)
 

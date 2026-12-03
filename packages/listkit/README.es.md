@@ -101,7 +101,7 @@ Cada sección de abajo es también una página con buscador en [thekits.dev](htt
 - **Slots de encabezado** — coloca métricas/badges sobre el título con `headerContent={{ left, center, right }}`.
 - **Gestor de columnas** — `table.columnControl` permite ocultar/mostrar y reordenar columnas; persiste en localStorage (o tu propio `ColumnStorage`).
 - **Filtros guardados** — pasa un `filterStorage` y cada usuario puede guardar los filtros y el orden de una lista, y abrirla con ellos; un enlace que trae filtros sigue abriendo tal como se envió.
-- **Exportar a CSV** — agrega un botón de exportación en el toolbar con `export`: página actual por defecto; "exportar todo" se autodetecta para `data` en memoria, o se conecta con `fetchAll` para una fuente en el servidor (sin recorrer el adaptador página por página). Respeta las columnas visibles y su orden, con `exportValue`/`exportable` por columna.
+- **Exportar a CSV** — agrega un botón de exportación en el toolbar con `export`: página actual por defecto; "exportar todo" se autodetecta para `data` en memoria, o se conecta con `fetchAll` para una fuente en el servidor (sin recorrer el adaptador página por página). Respeta las columnas visibles y su orden, con `exportValue`/`exportable` por columna. Una celda que se ejecutaría como fórmula de hoja de cálculo se escribe como texto.
 - **Selección de filas y acciones masivas** — `selection` agrega checkboxes y una barra de selección con tus acciones masivas. La selección es por clave, sobrevive a la paginación y se limpia cuando cambia el dataset; combina con "exportar selección".
 - **Imágenes optimizadas** — `<ListImage>` para tablas/tarjetas densas: lazy-load, decodificación asíncrona, placeholder shimmer, fallback de error y un slot para inyectar `next/image`.
 - **Encabezado fijo, densidad, reordenar y redimensionar** — opciones opcionales de `table` (`stickyHeader`, `density`, `reorderable`, `resizable`); las elecciones del usuario persisten en localStorage.
@@ -424,6 +424,8 @@ export: {
 - Usa `allowExportAll: false` para forzar solo-página-actual.
 
 El CSV es nativo (sin dependencia extra) y lleva BOM UTF-8 para que Excel lea los acentos correctamente. Los helpers `exportRowsToCsv` / `rowsToCsv` / `downloadCsv` se exportan para botones personalizados.
+
+Una celda que empieza con `=`, `+`, `-`, `@`, un tabulador o un retorno de carro se escribe con un `'` delante, así un valor que escribió un usuario (un nombre como `=HYPERLINK(…)`) abre como texto en vez de ejecutarse como fórmula: es la mitigación de [inyección CSV](https://owasp.org/www-community/attacks/CSV_Injection). Un número con signo como `-42` sigue siendo número. Todas las rutas de exportación lo hacen, el diálogo y `rowsToCsv` por igual.
 
 ### Exportación configurable (alcance, campos, orden)
 

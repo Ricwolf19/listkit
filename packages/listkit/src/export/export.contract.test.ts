@@ -194,6 +194,21 @@ describe('rowsToCsvFields', () => {
 		)
 		expect(csv).toContain('"ANA, S.A."')
 	})
+
+	it('exports a formula as text and a negative amount as a number', () => {
+		const csv = rowsToCsvFields(
+			[{ name: '=HYPERLINK("http://example.test","Ana")', balance: -1250 }],
+			[
+				{ key: 'name', label: 'Nombre' },
+				{ key: 'balance', label: 'Saldo' },
+			],
+			{ bool: BOOL }
+		)
+		expect(csv.split('\r\n')).toEqual([
+			'Nombre,Saldo',
+			`"'=HYPERLINK(""http://example.test"",""Ana"")",-1250`,
+		])
+	})
 })
 
 describe('resolveExportRows', () => {

@@ -385,6 +385,41 @@ describe('export conformance: memory ↔ mongo ↔ postgres', () => {
 		expect(csv).toContain('Zeta Corp')
 	})
 
+	it('exports a stored formula as text on every engine', async () => {
+		// Added and removed here so the shared fixture keeps its counts.
+		const hostile: Row = {
+			_id: 6,
+			name: '=HYPERLINK("http://example.test","x")',
+			status: '@SUM(1+1)',
+			active: true,
+			amount: -3,
+			createdAt: at('2026-05-01'),
+		}
+		ROWS.push(hostile)
+		await collection.insertOne({ ...hostile })
+		await pg.query('INSERT INTO r VALUES ($1, $2, $3, $4, $5, $6)', [
+			hostile._id,
+			hostile.name,
+			hostile.status,
+			hostile.active,
+			hostile.amount,
+			hostile.createdAt,
+		])
+		try {
+			const csv = await expectSameCsv(
+				request({ scope: 'selected', includeKeys: [6] }),
+				1
+			)
+			expect(csv.split('\r\n')[1]).toBe(
+				`"'=HYPERLINK(""http://example.test"",""x"")",'@SUM(1+1),Sí,-3,2026-05-01,`
+			)
+		} finally {
+			ROWS.pop()
+			await collection.deleteOne({ _id: 6 })
+			await pg.query('DELETE FROM r WHERE id = 6')
+		}
+	})
+
 	it('computes a client-side value() field from fetched columns', async () => {
 		const label: ExportField<Row> = {
 			key: 'label',

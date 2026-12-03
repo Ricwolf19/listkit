@@ -19,17 +19,45 @@ function cellToString(value: CsvCell): string {
 	return String(value)
 }
 
-/** Quote a field when it contains a delimiter, quote, or newline (RFC 4180). */
+/**
+ * A leading character that makes a spreadsheet evaluate the cell as a formula
+ * (OWASP "CSV injection"): `=`, `+`, `-`, `@`, tab or carriage return.
+ */
+const FORMULA_TRIGGER = /^[=+\-@\t\r]/
+
+/**
+ * A plain signed number (`-12`, `+3.5`, `-1,234.56`, `-.5`, `-1e3`). It can
+ * neither call a function nor reference a cell, so it stays a number: quoting
+ * it as text would break every sum over a column of negative amounts.
+ */
+const SIGNED_NUMBER = /^[+-]\.?\d[\d.,]*(?:[eE][+-]?\d+)?$/
+
+/**
+ * Prefix `'` to a field a spreadsheet would run as a formula, so a user who
+ * names themselves `=HYPERLINK(…)` exports as text instead of a live link.
+ */
+function neutralizeFormula(field: string): string {
+	return FORMULA_TRIGGER.test(field) && !SIGNED_NUMBER.test(field)
+		? `'${field}`
+		: field
+}
+
+/**
+ * Write one CSV field: neutralize a leading formula trigger, then quote the
+ * field when it contains a delimiter, quote, or newline (RFC 4180). Every CSV
+ * path in the package writes its cells and headers through here.
+ */
 export function escapeCsvField(field: string, delimiter: string): string {
+	const cell = neutralizeFormula(field)
 	if (
-		field.includes(delimiter) ||
-		field.includes('"') ||
-		field.includes('\n') ||
-		field.includes('\r')
+		cell.includes(delimiter) ||
+		cell.includes('"') ||
+		cell.includes('\n') ||
+		cell.includes('\r')
 	) {
-		return `"${field.replace(/"/g, '""')}"`
+		return `"${cell.replace(/"/g, '""')}"`
 	}
-	return field
+	return cell
 }
 
 /**
