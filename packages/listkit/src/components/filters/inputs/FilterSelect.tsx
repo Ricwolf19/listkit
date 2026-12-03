@@ -2,6 +2,7 @@ import { Check, ChevronDown, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useAnchoredPopup } from '../../../hooks/useAnchoredPopup'
+import { useDismissOnScroll } from '../../../hooks/useDismissOnScroll'
 import { useEscapeKey } from '../../../hooks/useEscapeKey'
 import { useOutsideClick } from '../../../hooks/useOutsideClick'
 import { type ColorTheme, getColorTheme } from '../../../theme/colorTheme'
@@ -66,6 +67,13 @@ export function FilterSelect({
 	useOutsideClick(ref, open, onOutside)
 	useEscapeKey(open, close)
 
+	// Scrolling the sidebar or the page away from an open menu closes it, as a
+	// native select does, instead of letting the fixed menu ride over the
+	// sheet's header. The query survives, so reopening shows the same matches;
+	// the value is untouched.
+	const dismissOnScroll = useCallback(() => setOpen(false), [])
+	useDismissOnScroll(popupRef, open, dismissOnScroll)
+
 	// Mount-only: `autoOpen` arms the first open, every later one stays user-driven.
 	useEffect(() => {
 		if (autoOpen) setOpen(true)
@@ -73,14 +81,19 @@ export function FilterSelect({
 	}, [])
 
 	// Without a search box the keyboard handler lives on the trigger, so an
-	// auto-opened dropdown would start with its arrow keys dead. `position` is a
-	// dependency on purpose: the portal mounts the search input only once the
-	// anchor is measured, a commit after `open`, so the ref is still null then.
+	// auto-opened dropdown would start with its arrow keys dead. The portal
+	// mounts the search input only once the anchor is measured, a commit after
+	// `open`, so the ref is still null then: hence `placed`. Never the box
+	// itself, which changes on every scroll: iOS re-reveals an element focused
+	// again, so each re-measure scrolled the sheet under a finger that was
+	// typing, and the menu chased its trigger off the top of the screen.
+	// `preventScroll` keeps the first focus from jumping the sidebar too.
+	const placed = position !== null
 	useEffect(() => {
-		if (!open) return
-		if (searchable) searchRef.current?.focus()
-		else triggerRef.current?.focus()
-	}, [open, searchable, position])
+		if (!open || !placed) return
+		if (searchable) searchRef.current?.focus({ preventScroll: true })
+		else triggerRef.current?.focus({ preventScroll: true })
+	}, [open, searchable, placed])
 
 	const selected = options.find(o => o.value === value)
 	const visible = query
