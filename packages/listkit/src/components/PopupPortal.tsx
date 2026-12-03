@@ -4,6 +4,27 @@ import { createPortal } from 'react-dom'
 import type { AnchoredPosition } from '../hooks/useAnchoredPopup'
 import { cn } from '../utils/cn'
 
+/**
+ * The last native press React routed through each popup's subtree, keyed by
+ * the popup's ref. React bubbles synthetic events along the component tree,
+ * so a press inside another library's portal (a UI kit's select opened
+ * from inside this popup) still passes through here — while the DOM, which
+ * the outside-click listener reads, says it landed somewhere else entirely.
+ */
+const pressesInside = new WeakMap<
+	RefObject<HTMLDivElement | null>,
+	MouseEvent
+>()
+
+/**
+ * Whether `event` is a press that started inside the popup behind `popupRef`,
+ * including inside any portal a descendant opened. Checked before dismissing.
+ */
+export const wasPressedInside = (
+	popupRef: RefObject<HTMLDivElement | null>,
+	event: MouseEvent
+): boolean => pressesInside.get(popupRef) === event
+
 /** Props for {@link PopupPortal}. */
 export type PopupPortalProps = {
 	position: AnchoredPosition | null
@@ -49,6 +70,13 @@ export const PopupPortal = ({
 			data-lk-popup=''
 			className={cn('fixed z-110', className)}
 			style={{ ...box, maxHeight, maxWidth }}
+			// Capture phase: React runs it from the portal container's listener,
+			// before the event reaches the `document` listener that dismisses.
+			onMouseDownCapture={
+				popupRef
+					? event => pressesInside.set(popupRef, event.nativeEvent)
+					: undefined
+			}
 		>
 			{children}
 		</div>,

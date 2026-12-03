@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useRef, useState } from 'react'
 
+import { wasPressedInside } from '../components/PopupPortal'
 import {
 	type AnchoredPopupOptions,
 	type AnchoredPosition,
@@ -48,6 +49,9 @@ export function usePopover<A extends HTMLElement = HTMLElement>(
 	const onOutside = useCallback(
 		(event: MouseEvent) => {
 			if (popupRef.current?.contains(event.target as Node)) return
+			// A select opened from inside the panel portals its options elsewhere;
+			// picking one must not dismiss the panel before the click lands.
+			if (wasPressedInside(popupRef, event)) return
 			close()
 		},
 		[close]
