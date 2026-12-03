@@ -1016,7 +1016,7 @@ table: {
 
 - `stickyHeader` le da a la tabla un área de scroll acotada (limitada por `maxBodyHeight`, por defecto `'70vh'`) para que el encabezado quede fijo arriba y la barra de paginación abajo — ambos visibles mientras haces scroll. El scroll horizontal queda contenido en la misma caja, así una tabla ancha nunca se desborda fuera de la página en pantallas pequeñas. Solo en vista de tabla.
 - `density` + `defaultDensity` exponen el toggle cómoda ↔ compacta (sobrescribe el `compact` estático).
-- `reorderable` / `resizable` agregan reordenar arrastrando encabezados y redimensionar por el borde; los anchos redimensionados persisten por columna.
+- `reorderable` / `resizable` agregan reordenar arrastrando encabezados y redimensionar por el borde; los anchos redimensionados persisten por columna. Doble clic en el borde de una columna la ajusta a su contenido. En touch — donde el arrastre nativo casi no funciona — los mismos gestos tienen su forma táctil: **mantén presionado** un encabezado 400 ms para tomar la columna, deslízalo sobre otro y suelta (moverte antes de que se cumpla el tiempo desplaza la tabla); arrastra el agarre del borde, del tamaño de un dedo, para redimensionar; **doble toque** en el agarre para ajustarla. Por debajo de 640 px con más de tres columnas la tabla toma el ancho del contenido y hace scroll, así que ahí una columna puede crecer más allá de su contenido pero no encogerse por debajo de él.
 
 #### Tamaño de columnas y truncado
 

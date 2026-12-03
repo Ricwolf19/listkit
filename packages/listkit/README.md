@@ -1008,7 +1008,7 @@ table: {
 
 - `stickyHeader` gives the table a bounded scroll area (capped by `maxBodyHeight`, default `'70vh'`) so the header stays pinned to its top and the pagination bar below — both visible while you scroll. Horizontal scroll is contained in the same box, so a wide table never spills off-page on small screens. Table view only.
 - `density` + `defaultDensity` expose the comfortable ↔ compact toggle (overrides the static `compact`).
-- `reorderable` / `resizable` add header drag-to-reorder and edge-resize; resized widths persist per column.
+- `reorderable` / `resizable` add header drag-to-reorder and edge-resize; resized widths persist per column. Double-click a column's edge to fit it to its content. On touch — where native drag barely works — the same gestures have touch forms: **hold** a header for 400 ms to pick the column up, slide onto another, lift to drop (moving before the hold completes scrolls the table instead); drag the finger-sized grip on a header's edge to resize; **double-tap** the grip to fit. Below 640 px with more than three columns the table sizes to content and scrolls, so there a column can grow past its content but not shrink below it.
 
 #### Column sizing & truncation
 

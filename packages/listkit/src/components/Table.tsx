@@ -10,6 +10,7 @@ import {
 import { useLabels } from '../context/ListKitContext'
 import { useCanHover } from '../hooks/useCanHover'
 import { useIsNarrow } from '../hooks/useIsNarrow'
+import { useTouchColumnReorder } from '../hooks/useTouchColumnReorder'
 import { type ColorTheme } from '../theme/colorTheme'
 import {
 	type BuiltInSurfaceTone,
@@ -150,6 +151,11 @@ function cellStyle<T>(col: ColumnDef<T>): CSSProperties | undefined {
 
 	return Object.keys(style).length > 0 ? style : undefined
 }
+
+/** Two grip taps closer than this autofit the column. */
+const DOUBLE_TAP_MS = 300
+/** Finger drift a grip tap tolerates before it counts as a resize drag. */
+const TAP_SLOP_PX = 6
 
 /** The selection column's fixed width — the origin of every left-pin offset. */
 const SELECT_COL_WIDTH = '3rem'
@@ -350,10 +356,17 @@ export function Table<T>({
 	const labels = useLabels()
 	const isNarrow = useIsNarrow()
 	// Touch has no hover and no precise pointer: the resize grip needs a
-	// finger-sized target, and header drag-to-reorder (native HTML5 drag, which
-	// touch browsers barely support) would hijack the long-press instead.
+	// finger-sized target, and header reordering moves from native HTML5 drag
+	// (which touch browsers barely support) to touch-and-hold.
 	const canHover = useCanHover()
 	const headerDraggable = reorderable && canHover
+	const touchReorder = useTouchColumnReorder(
+		reorderable && !canHover,
+		onReorderColumn
+	)
+	// Double-tap autofit on touch, where `dblclick` is unreliable: the last tap
+	// that landed on a grip without dragging it.
+	const lastGripTapRef = useRef<{ key: string; at: number } | null>(null)
 	const tone = getSurfaceTones(tones)
 	const [dragKey, setDragKey] = useState<string | null>(null)
 	const rafRef = useRef(0)
@@ -484,16 +497,21 @@ export function Table<T>({
 		resizingRef.current = true
 		const startX = e.clientX
 		const startWidth = th.getBoundingClientRect().width
+		const touch = e.pointerType !== 'mouse'
+		let lastX = startX
 		const onMove = (ev: PointerEvent) => {
+			lastX = ev.clientX
 			if (rafRef.current) return
 			rafRef.current = requestAnimationFrame(() => {
 				rafRef.current = 0
 				onResizeColumn?.(key, startWidth + (ev.clientX - startX))
 			})
 		}
-		const onUp = () => {
+		const onUp = (ev: Event) => {
 			if (rafRef.current) cancelAnimationFrame(rafRef.current)
 			rafRef.current = 0
+			if (touch && ev.type === 'pointerup')
+				registerGripTap(key, handle, lastX - startX)
 			// Cleared next tick so the header's dragstart (if any) sees the flag.
 			setTimeout(() => {
 				resizingRef.current = false
@@ -513,13 +531,31 @@ export function Table<T>({
 		handle.addEventListener('lostpointercapture', onUp)
 	}
 
+	// A tap on the grip that did not drag it; two on the same grip within
+	// DOUBLE_TAP_MS autofit the column, the touch twin of a double-click.
+	const registerGripTap = (key: string, handle: HTMLElement, dx: number) => {
+		if (Math.abs(dx) > TAP_SLOP_PX) return
+		const now = Date.now()
+		const last = lastGripTapRef.current
+		if (last && last.key === key && now - last.at < DOUBLE_TAP_MS) {
+			lastGripTapRef.current = null
+			autofitColumn(handle, key)
+			return
+		}
+		lastGripTapRef.current = { key, at: now }
+	}
+
 	// Double-click the resize handle to size a column to its widest visible cell
 	// (the content's natural width; `truncate`/clip wrappers still report it via
 	// scrollWidth). onResizeColumn clamps it to the column's min/max.
 	const autofit = (e: React.MouseEvent, key: string) => {
 		e.preventDefault()
 		e.stopPropagation()
-		const table = (e.currentTarget as HTMLElement).closest('table')
+		autofitColumn(e.currentTarget as HTMLElement, key)
+	}
+
+	const autofitColumn = (from: HTMLElement, key: string) => {
+		const table = from.closest('table')
 		if (!table) return
 		const cells = table.querySelectorAll<HTMLElement>(
 			`[data-col="${CSS.escape(key)}"]`
@@ -648,6 +684,13 @@ export function Table<T>({
 									onDragEnd={
 										headerDraggable ? () => setDragKey(null) : undefined
 									}
+									onPointerDown={
+										reorderable && !canHover
+											? e => touchReorder.onPointerDown(e, col.key)
+											: undefined
+									}
+									onClickCapture={touchReorder.onClickCapture}
+									onContextMenu={touchReorder.onContextMenu}
 									aria-sort={
 										activeDir === 'asc'
 											? 'ascending'
@@ -676,7 +719,17 @@ export function Table<T>({
 											Z_PINNED_HEADER
 										).className,
 										headerDraggable && 'cursor-grab active:cursor-grabbing',
-										dragKey === col.key && 'opacity-40',
+										// A held header must not select its text or open the
+										// iOS callout under the finger.
+										reorderable &&
+											!canHover &&
+											'select-none [-webkit-touch-callout:none]',
+										(dragKey === col.key || touchReorder.dragKey === col.key) &&
+											'opacity-40',
+										touchReorder.dragKey &&
+											touchReorder.overKey === col.key &&
+											touchReorder.dragKey !== col.key &&
+											'ring-2 ring-gray-400 ring-inset dark:ring-gray-500',
 										showTooltip && 'group'
 									)}
 									style={{
