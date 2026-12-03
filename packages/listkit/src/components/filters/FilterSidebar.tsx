@@ -1,5 +1,6 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useLabels } from '../../context/ListKitContext'
 import { arrangeSections } from '../../filters/arrange'
@@ -336,8 +337,10 @@ export function FilterSidebar<T>({
 		onClose()
 	}
 
-	// z-100 is the overlay tier, shared with Modal. @see AGENTS.md invariant 12
-	return (
+	// z-100 is the overlay tier, shared with Modal. Portaled like Modal: inline,
+	// any transformed or z-indexed ancestor would trap it under the app shell.
+	// @see AGENTS.md invariant 12
+	return createPortal(
 		<div className='fixed inset-0 z-100 flex justify-end'>
 			{/* Backdrop */}
 			<div
@@ -481,6 +484,7 @@ export function FilterSidebar<T>({
 					</footer>
 				</form>
 			</div>
-		</div>
+		</div>,
+		document.body
 	)
 }
