@@ -75,7 +75,7 @@ export const DEMO_GROUPS: DemoGroup[] = [
 			{
 				id: 'selection',
 				label: 'Contrato de selección',
-				blurb: 'Preselección, controllerRef, descriptor',
+				blurb: 'Preselección, controllerRef, acciones masivas',
 				render: SelectionExample,
 			},
 		],

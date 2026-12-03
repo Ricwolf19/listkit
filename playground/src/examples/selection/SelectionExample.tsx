@@ -1,13 +1,25 @@
 import {
+	type BulkAction,
 	type ColumnDef,
 	defineListConfig,
 	ListView,
+	type SelectionActionHelpers,
 	type SelectionController,
 	type SelectionDescriptor,
 	type SelectionDetails,
 	toSelectionDescriptor,
 } from 'listkit'
-import { CheckSquare, Eraser, FlipVertical2 } from 'lucide-react'
+import {
+	Archive,
+	CheckSquare,
+	CodeXml,
+	Download,
+	Eraser,
+	FileArchive,
+	FileText,
+	FlipVertical2,
+	Stamp,
+} from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
 import { ExampleShell, type Legend } from '../../shell/ExampleShell'
@@ -52,11 +64,30 @@ const LEGENDS: Legend[] = [
 			'sólo las facturas Pagadas aceptan check; el header de página cubre únicamente a esas, así que marcarlo no deja el resto en un estado a medias.',
 	},
 	{
-		action: 'Selecciona toda la página y escala a «todos los resultados»',
+		action: 'Con preselección off, marca UNA fila',
 		expect:
-			'el descriptor cambia a scope "all" con el query y las exclusiones: eso es lo que un endpoint de mutación resuelve server-side con resolveSelectionFilter, sin cap de ids.',
+			'«Seleccionar los N resultados» aparece desde la primera marca — sin pasar por el encabezado ni marcar fila por fila. Al escalar, el descriptor cambia a scope "all" con el query y las exclusiones: eso es lo que un endpoint de mutación resuelve server-side con resolveSelectionFilter, sin cap de ids.',
+	},
+	{
+		action: 'Abre «Descargar» en la barra de selección',
+		expect:
+			'un solo botón agrupa XML / PDF / XML y PDF (items) y ahorra lugar en la barra. Elegir uno cierra el menú y el botón queda ocupado — spinner, sin segundo clic — hasta que la promesa resuelve.',
+	},
+	{
+		action: 'Pulsa «Archivar»',
+		expect:
+			'el onClick devuelve una promesa, así que el botón queda ocupado ~1 s y un doble clic no corre la acción dos veces.',
+	},
+	{
+		action: 'Deja marcada una factura Cancelada',
+		expect:
+			'«Timbrar» se deshabilita y su tooltip dice por qué: disabled devuelve la razón, leída sobre la misma selección que recibiría la acción.',
 	},
 ]
+
+/** What a server round trip feels like, for the busy state to be seen. */
+const roundTrip = (ms: number) =>
+	new Promise<void>(resolve => setTimeout(resolve, ms))
 
 const COLUMNS: ColumnDef<Invoice>[] = [
 	{ key: 'number', header: 'Folio', render: row => row.number },
@@ -79,6 +110,7 @@ export function SelectionExample() {
 	const [lock, setLock] = useState<'off' | 'all' | 'row'>('off')
 	const controllerRef = useRef<SelectionController<Invoice> | null>(null)
 	const [details, setDetails] = useState<SelectionDetails | null>(null)
+	const [lastAction, setLastAction] = useState<string | null>(null)
 
 	const descriptor: SelectionDescriptor | null = useMemo(() => {
 		const controller = controllerRef.current
@@ -90,6 +122,58 @@ export function SelectionExample() {
 			query: controller.query,
 		})
 	}, [details])
+
+	const bulkActions = useMemo((): BulkAction<Invoice>[] => {
+		const download =
+			(what: string) =>
+			async (rows: Invoice[], helpers: SelectionActionHelpers) => {
+				await roundTrip(1500)
+				setLastAction(
+					helpers.mode === 'all-matching'
+						? `${what} de todos los resultados (resuelto con el query)`
+						: `${what} de ${rows.length} facturas`
+				)
+			}
+		return [
+			{
+				label: 'Descargar',
+				icon: <Download className='h-4 w-4' />,
+				items: [
+					{
+						label: 'XML',
+						icon: <CodeXml className='h-4 w-4' />,
+						onClick: download('XML'),
+					},
+					{
+						label: 'PDF',
+						icon: <FileText className='h-4 w-4' />,
+						onClick: download('PDF'),
+					},
+					{
+						label: 'XML y PDF',
+						icon: <FileArchive className='h-4 w-4' />,
+						onClick: download('XML y PDF'),
+					},
+				],
+			},
+			{
+				label: 'Archivar',
+				icon: <Archive className='h-4 w-4' />,
+				onClick: async rows => {
+					await roundTrip(1000)
+					setLastAction(`Archivadas ${rows.length} facturas`)
+				},
+			},
+			{
+				label: 'Timbrar',
+				icon: <Stamp className='h-4 w-4' />,
+				disabled: rows =>
+					rows.some(row => row.status === 'Cancelada') &&
+					'La selección incluye facturas canceladas',
+				onClick: rows => setLastAction(`Timbradas ${rows.length} facturas`),
+			},
+		]
+	}, [])
 
 	const config = useMemo(
 		() =>
@@ -110,9 +194,10 @@ export function SelectionExample() {
 							: undefined,
 					controllerRef,
 					onSelectionChange: (_rows, next) => setDetails(next),
+					actions: bulkActions,
 				},
 			}),
-		[preselect, lock]
+		[preselect, lock, bulkActions]
 	)
 
 	const invert = () => {
@@ -154,6 +239,7 @@ export function SelectionExample() {
 				<Hint>
 					El panel de abajo vive FUERA de la lista — todo pasa por el contrato.
 				</Hint>
+				<Hint>Última acción: {lastAction ?? '—'}</Hint>
 			</div>
 
 			<div className='mb-4 grid gap-3 lg:grid-cols-[auto_1fr_1fr]'>
