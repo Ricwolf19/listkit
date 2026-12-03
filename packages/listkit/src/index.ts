@@ -232,6 +232,7 @@ export {
 } from './filters/options'
 export type {
 	BulkAction,
+	BulkActionItem,
 	CardContext,
 	ColumnDef,
 	ColumnRenderContext,

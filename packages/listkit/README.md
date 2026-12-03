@@ -809,6 +809,26 @@ defineListConfig<Product>({
 - `onSelectionChange(selected, details)` fires whenever the set changes: `selected` is the same `T[]`, and `details` carries `mode`, `keys`, `excludedKeys` and the resolved `count` — the all-matching mode a bare array cannot express.
 - For full control, call the exported `useRowSelection` hook directly (`selectedKeys`, `selectedItems`, `isSelected`, `toggle`, `toggleMany`, `clear`).
 
+**Busy, gated and grouped actions.** An `onClick` that returns a promise shows the action busy until it settles — a spinner in place of its icon, and no second click — so a slow round trip neither looks idle nor runs twice. `disabled(selected, helpers)` greys it out with the returned reason as its tooltip. And `items` turns one button into a menu of related choices, so a family of actions costs the bar a single slot; each item takes its own `onClick` and `disabled`, and the busy state belongs to the button:
+
+```tsx
+import { Download } from 'lucide-react'
+
+selection: {
+	actions: [
+		{
+			label: 'Download',
+			icon: <Download size={16} />,
+			disabled: rows => rows.length > 500 && 'Pick 500 rows at most',
+			items: [
+				{ label: 'XML', onClick: (rows, helpers) => download('xml', helpers) },
+				{ label: 'PDF', onClick: (rows, helpers) => download('pdf', helpers) },
+			],
+		},
+	],
+}
+```
+
 Other notes:
 
 - The table gains a **separated** checkbox column with a header **select-all-this-page** (indeterminate when only some are selected).

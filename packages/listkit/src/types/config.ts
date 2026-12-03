@@ -369,8 +369,42 @@ export type SelectionActionHelpers = {
 }
 
 /**
+ * Runs a bulk action over every selected row (across pages), with the
+ * selection helpers. Return a promise and the bar shows the action busy — a
+ * spinner, and no second click — until it settles.
+ */
+type BulkActionHandler<T> = (
+	selected: T[],
+	helpers: SelectionActionHelpers
+) => void | Promise<void>
+
+/**
+ * Why a bulk action cannot run for this selection, shown as its tooltip; a
+ * falsy answer leaves it enabled.
+ */
+type BulkActionGate<T> = (
+	selected: T[],
+	helpers: SelectionActionHelpers
+) => string | false | undefined
+
+/** One choice in a {@link BulkAction}'s menu. */
+export type BulkActionItem<T> = {
+	/** Visible label. */
+	label: string
+	/** Optional leading icon. */
+	icon?: ReactNode
+	onClick: BulkActionHandler<T>
+	/** Grey this choice out, with the reason as its tooltip. */
+	disabled?: BulkActionGate<T>
+}
+
+/**
  * A bulk action shown in the selection bar, invoked with the selected rows and
  * a {@link SelectionActionHelpers} object (their keys + a `clear`).
+ *
+ * Either a button that runs `onClick`, or — with `items` — one button opening
+ * a menu of related choices, so a family of actions ("XML", "PDF", "both")
+ * costs the bar a single slot.
  *
  * @typeParam T - The row type.
  */
@@ -379,14 +413,22 @@ export type BulkAction<T> = {
 	label: string
 	/** Optional leading icon. */
 	icon?: ReactNode
-	/** Invoked with every selected row (across pages) and selection helpers. */
-	onClick: (
-		selected: T[],
-		helpers: SelectionActionHelpers
-	) => void | Promise<void>
+	/** Grey the action out, with the reason as its tooltip. */
+	disabled?: BulkActionGate<T>
 	/** Visual style. @defaultValue 'outline' */
 	variant?: 'default' | 'outline' | 'ghost' | 'danger' | 'secondary' | 'info'
-}
+} & (
+	| {
+			/** Invoked with every selected row (across pages) and selection helpers. */
+			onClick: BulkActionHandler<T>
+			items?: never
+	  }
+	| {
+			/** The choices the button opens; picking one runs its `onClick`. */
+			items: BulkActionItem<T>[]
+			onClick?: never
+	  }
+)
 
 /**
  * Snapshot handed to {@link SelectionConfig.onSelectionChange} alongside the

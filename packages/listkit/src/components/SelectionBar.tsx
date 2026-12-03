@@ -1,11 +1,26 @@
-import { Download, SlidersHorizontal, X } from 'lucide-react'
+import {
+	ChevronDown,
+	Download,
+	Loader2,
+	SlidersHorizontal,
+	X,
+} from 'lucide-react'
+import { useState } from 'react'
 
 import { useLabels } from '../context/ListKitContext'
+import { LIST_MENU_GROUP, useExclusiveMenu } from '../hooks/useExclusiveMenu'
+import { useMenuNavigation } from '../hooks/useMenuNavigation'
+import { usePopover } from '../hooks/usePopover'
 import { type ColorTheme, getColorTheme } from '../theme/colorTheme'
-import type { BulkAction, SelectionActionHelpers } from '../types/config'
+import type {
+	BulkAction,
+	BulkActionItem,
+	SelectionActionHelpers,
+} from '../types/config'
 import type { ListQuery } from '../types/data'
 import { cn } from '../utils/cn'
 import { Button } from './Button'
+import { PopupPortal } from './PopupPortal'
 
 /** Props for {@link SelectionBar}. */
 export type SelectionBarProps<T> = {
@@ -43,6 +58,138 @@ export type SelectionBarProps<T> = {
 	/** True while the selection is the virtual "all matching" one. */
 	allMatching?: boolean
 	colorTheme?: ColorTheme
+}
+
+/** A bar control's flex sizing: a full-width row on mobile, natural width inline. */
+const FLEX_ITEM = 'grow basis-40 sm:grow-0 sm:basis-auto'
+
+const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+	typeof (value as PromiseLike<unknown> | undefined)?.then === 'function'
+
+/**
+ * One bulk action: a button, or a button opening its `items`.
+ *
+ * Busy while the promise a handler returned is pending — the spinner takes the
+ * icon's place and the control refuses a second click, so a slow round trip
+ * neither reads as "nothing happened" nor runs twice. A `disabled` reason
+ * rides a wrapper's tooltip: a disabled button takes no pointer events of its
+ * own, so its title would never show.
+ */
+function BulkActionControl<T>({
+	action,
+	selected,
+	helpers,
+	colorTheme,
+}: {
+	action: BulkAction<T>
+	selected: T[]
+	helpers: SelectionActionHelpers
+	colorTheme: ColorTheme
+}) {
+	const theme = getColorTheme(colorTheme)
+	const [busy, setBusy] = useState(false)
+	const { open, toggle, close, anchorRef, popupRef, position } =
+		usePopover<HTMLButtonElement>({ width: 'auto', minWidth: 200 })
+	useExclusiveMenu(LIST_MENU_GROUP, close, open)
+	useMenuNavigation(popupRef, open)
+
+	const run = (handler: BulkActionItem<T>['onClick']) => {
+		const result = handler(selected, helpers)
+		if (!isThenable(result)) return
+		setBusy(true)
+		// `finally`, not `catch`: a rejection stays the consumer's to handle.
+		void Promise.resolve(result).finally(() => setBusy(false))
+	}
+
+	const reason = action.disabled?.(selected, helpers) || undefined
+	const icon = busy ? <Loader2 className='h-4 w-4 animate-spin' /> : action.icon
+	const className = cn('whitespace-nowrap', reason ? 'w-full' : FLEX_ITEM)
+
+	const button = action.items ? (
+		<Button
+			ref={anchorRef}
+			variant={action.variant ?? 'outline'}
+			size='sm'
+			disabled={!!reason || busy}
+			aria-haspopup='menu'
+			aria-expanded={open}
+			aria-busy={busy || undefined}
+			onClick={toggle}
+			className={className}
+		>
+			{icon}
+			{action.label}
+			<ChevronDown
+				aria-hidden='true'
+				className={cn(
+					'h-4 w-4 transition-transform duration-150 ease-out motion-reduce:transition-none',
+					open && 'rotate-180'
+				)}
+			/>
+		</Button>
+	) : (
+		<Button
+			variant={action.variant ?? 'outline'}
+			size='sm'
+			disabled={!!reason || busy}
+			aria-busy={busy || undefined}
+			onClick={() => run(action.onClick)}
+			className={className}
+		>
+			{icon}
+			{action.label}
+		</Button>
+	)
+
+	return (
+		<>
+			{reason ? (
+				<span title={reason} className={cn('inline-flex', FLEX_ITEM)}>
+					{button}
+				</span>
+			) : (
+				button
+			)}
+			{open && action.items && (
+				<PopupPortal position={position} popupRef={popupRef}>
+					<div
+						role='menu'
+						aria-label={action.label}
+						className='min-w-44 overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-700 dark:bg-gray-800'
+					>
+						{action.items.map((item, i) => {
+							const itemReason = item.disabled?.(selected, helpers) || undefined
+							return (
+								<button
+									key={i}
+									type='button'
+									role='menuitem'
+									disabled={!!itemReason}
+									title={itemReason}
+									onClick={() => {
+										close()
+										run(item.onClick)
+									}}
+									className={cn(
+										'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700',
+										itemReason &&
+											'cursor-not-allowed opacity-40 hover:bg-transparent'
+									)}
+								>
+									{item.icon && (
+										<span className={cn('shrink-0', theme.accentText)}>
+											{item.icon}
+										</span>
+									)}
+									{item.label}
+								</button>
+							)
+						})}
+					</div>
+				</PopupPortal>
+			)}
+		</>
+	)
 }
 
 /**
@@ -133,7 +280,7 @@ export function SelectionBar<T>({
 						variant='outline'
 						size='sm'
 						onClick={onExportSelected}
-						className='grow basis-40 whitespace-nowrap sm:grow-0 sm:basis-auto'
+						className={cn('whitespace-nowrap', FLEX_ITEM)}
 					>
 						<Download className='h-4 w-4' />
 						{labels.exportSelected}
@@ -144,23 +291,20 @@ export function SelectionBar<T>({
 						variant='outline'
 						size='sm'
 						onClick={onConfigureExport}
-						className='grow basis-40 whitespace-nowrap sm:grow-0 sm:basis-auto'
+						className={cn('whitespace-nowrap', FLEX_ITEM)}
 					>
 						<SlidersHorizontal className='h-4 w-4' />
 						{labels.exportSelectedConfigure}
 					</Button>
 				)}
 				{actions.map((action, i) => (
-					<Button
+					<BulkActionControl<T>
 						key={i}
-						variant={action.variant ?? 'outline'}
-						size='sm'
-						onClick={() => action.onClick(selected, helpers)}
-						className='grow basis-40 whitespace-nowrap sm:grow-0 sm:basis-auto'
-					>
-						{action.icon}
-						{action.label}
-					</Button>
+						action={action}
+						selected={selected}
+						helpers={helpers}
+						colorTheme={colorTheme}
+					/>
 				))}
 			</div>
 		</div>

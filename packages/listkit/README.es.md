@@ -817,6 +817,26 @@ defineListConfig<Product>({
 - `onSelectionChange(selected, details)` se dispara cuando cambia el conjunto: `selected` es el mismo `T[]`, y `details` trae `mode`, `keys`, `excludedKeys` y el `count` resuelto — el modo all-matching que un arreglo pelón no puede expresar.
 - Para control total, usa el hook exportado `useRowSelection` directamente (`selectedKeys`, `selectedItems`, `isSelected`, `toggle`, `toggleMany`, `clear`).
 
+**Acciones ocupadas, condicionadas y agrupadas.** Un `onClick` que devuelve una promesa muestra la acción ocupada hasta que se resuelve — un spinner en lugar de su ícono, y sin segundo clic — así un viaje lento al servidor ni parece inactivo ni corre dos veces. `disabled(selected, helpers)` la deshabilita con la razón devuelta como tooltip. Y `items` convierte un botón en un menú de opciones relacionadas, para que una familia de acciones ocupe un solo lugar en la barra; cada opción lleva su propio `onClick` y `disabled`, y el estado ocupado es del botón:
+
+```tsx
+import { Download } from 'lucide-react'
+
+selection: {
+	actions: [
+		{
+			label: 'Descargar',
+			icon: <Download size={16} />,
+			disabled: rows => rows.length > 500 && 'Elige 500 filas como máximo',
+			items: [
+				{ label: 'XML', onClick: (rows, helpers) => download('xml', helpers) },
+				{ label: 'PDF', onClick: (rows, helpers) => download('pdf', helpers) },
+			],
+		},
+	],
+}
+```
+
 Otras notas:
 
 - La tabla gana una columna de checkbox **separada** con un encabezado **seleccionar-toda-la-página** (indeterminado cuando solo algunas están seleccionadas).
