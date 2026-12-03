@@ -74,8 +74,10 @@ export type AnchoredPosition = {
  * a select's options end up unreachable. Rendering into `document.body` with
  * `position: fixed` sidesteps ancestor overflow entirely.
  *
- * The box is recomputed on scroll (capture phase, so nested scrollers count)
- * and on resize, and flips to the other side when space runs out.
+ * The box is recomputed on scroll (capture phase, so nested scrollers count),
+ * on resize and when the visual viewport moves, and flips to the other side
+ * when space runs out. Vertical space is measured against what is on screen,
+ * so an on-screen keyboard counts as the edge of the viewport.
  */
 export const useAnchoredPopup = (
 	anchorRef: RefObject<HTMLElement | null>,
@@ -106,8 +108,16 @@ export const useAnchoredPopup = (
 		const rect = scaleRect(el.getBoundingClientRect(), zoom)
 		const viewportW = window.innerWidth / zoom
 		const viewportH = window.innerHeight / zoom
-		const below = viewportH - rect.bottom - offset * 2
-		const above = rect.top - offset * 2
+		// The part of the layout viewport actually on screen. An open on-screen
+		// keyboard covers the bottom of it without resizing it, so `innerHeight`
+		// alone would hang a menu, search box first, behind the keyboard.
+		const visual = window.visualViewport
+		const visibleTop = visual ? visual.offsetTop / zoom : 0
+		const visibleBottom = visual
+			? (visual.offsetTop + visual.height) / zoom
+			: viewportH
+		const below = visibleBottom - rect.bottom - offset * 2
+		const above = rect.top - visibleTop - offset * 2
 		const openAbove = preferAbove
 			? above >= minSpace || above > below
 			: below < minSpace && above > below
@@ -152,9 +162,16 @@ export const useAnchoredPopup = (
 		// not just the window.
 		window.addEventListener('scroll', measure, true)
 		window.addEventListener('resize', measure)
+		// The keyboard opening and closing, and a pinch-zoom pan, move only the
+		// visual viewport: neither fires the window events above.
+		const visual = window.visualViewport
+		visual?.addEventListener('resize', measure)
+		visual?.addEventListener('scroll', measure)
 		return () => {
 			window.removeEventListener('scroll', measure, true)
 			window.removeEventListener('resize', measure)
+			visual?.removeEventListener('resize', measure)
+			visual?.removeEventListener('scroll', measure)
 		}
 	}, [active, measure])
 
