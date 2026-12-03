@@ -452,8 +452,8 @@ export type SelectionConfig<T> = {
 	/** Show "export selected" in the selection bar when `export` is enabled. @defaultValue true */
 	showExport?: boolean
 	/**
-	 * Offer "select all N matching results" once the whole page is selected —
-	 * the virtual selection that spans every page of the current search/filters
+	 * Offer "select all N matching results" as soon as a row is picked — the
+	 * virtual selection that spans every page of the current search/filters
 	 * without loading them. @defaultValue true
 	 */
 	allowSelectAllMatching?: boolean

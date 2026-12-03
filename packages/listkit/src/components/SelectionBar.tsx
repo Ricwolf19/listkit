@@ -34,8 +34,8 @@ export type SelectionBarProps<T> = {
 	 */
 	onConfigureExport?: () => void
 	/**
-	 * Offer "select all N matching results" — shown when the whole page is
-	 * selected explicitly and more rows match beyond it. Omit to hide.
+	 * Offer "select all N matching results" — shown while the selection is
+	 * explicit and more rows match than are picked. Omit to hide.
 	 */
 	onSelectAllMatching?: () => void
 	/** Total matching rows, for the select-all-matching wording. */

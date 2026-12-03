@@ -980,11 +980,11 @@ export function ListView<T>({
 									? () => exportControls.openDialog('selected')
 									: undefined
 							}
-							// The escalation only makes sense once the visible page is fully
-							// picked and more rows match beyond it.
+							// Offered from the first pick: one click takes every match, with
+							// no detour through the page header. The bar hides it once
+							// nothing matches beyond the picked rows.
 							onSelectAllMatching={
-								selectionConfig?.allowSelectAllMatching !== false &&
-								pageAllSelected
+								selectionConfig?.allowSelectAllMatching !== false
 									? selection.selectAllMatching
 									: undefined
 							}

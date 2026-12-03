@@ -465,7 +465,7 @@ export: {
 - `maxRows` (default 50,000) limita un export "todos"; un archivo truncado
   **lo dice en el diálogo** — nunca en silencio.
 
-**Seleccionar más allá de la página.** Al seleccionar una página completa, la
+**Seleccionar más allá de la página.** En cuanto se marca una fila, la
 barra ofrece "Seleccionar los N resultados" — una selección virtual (no se
 cargan filas). Desmarcar filas acumula exclusiones; el export envía
 `excludeKeys` en vez de materializar nada.
@@ -852,7 +852,7 @@ controllerRef.current?.toggleMany(controllerRef.current.pageEntries, true)
 
 #### Seleccionar todos los resultados
 
-Al seleccionar la página completa se ofrece escalar a **los N resultados que coinciden** — el patrón de Gmail/Stripe. Es una selección **virtual**: listkit no carga las demás páginas, registra la búsqueda y los filtros actuales más lo que destildes después.
+Al marcar cualquier fila se ofrece escalar a **los N resultados que coinciden** — un clic, sin pasar por el encabezado de la página. Es una selección **virtual**: listkit no carga las demás páginas, registra la búsqueda y los filtros actuales más lo que destildes después.
 
 ```tsx
 selection: {

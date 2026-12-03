@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { BulkAction } from '../types/config'
@@ -64,5 +64,28 @@ describe('SelectionBar bulk-action helpers', () => {
 		expect(helpers.query).toEqual(QUERY)
 		// Only the rows this client loaded — never the 12,000.
 		expect(helpers.selectedKeys).toEqual([1, 2])
+	})
+})
+
+describe('SelectionBar select-all-matching', () => {
+	it('offers every match while more rows match than are picked', () => {
+		const onSelectAllMatching = vi.fn()
+		renderBar(vi.fn(), { count: 1, totalCount: 30, onSelectAllMatching })
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Select all 30 matching results' })
+		)
+		expect(onSelectAllMatching).toHaveBeenCalledTimes(1)
+	})
+
+	it('has nothing to offer once every match is picked', () => {
+		renderBar(vi.fn(), {
+			count: 30,
+			totalCount: 30,
+			onSelectAllMatching: vi.fn(),
+		})
+		expect(
+			screen.queryByRole('button', { name: /matching results/ })
+		).toBeNull()
 	})
 })

@@ -466,7 +466,7 @@ export: {
 - `maxRows` (default 50,000) caps an "all" export; a truncated file **says so
   in the dialog** — never silently.
 
-**Selecting beyond the page.** Once a whole page is selected, the selection bar
+**Selecting beyond the page.** As soon as a row is picked, the selection bar
 offers "Select all N matching results" — a virtual selection (no rows are
 loaded). Unchecking rows accumulates exclusions; the export sends
 `excludeKeys` instead of materializing anything.
@@ -844,7 +844,7 @@ controllerRef.current?.toggleMany(controllerRef.current.pageEntries, true)
 
 #### Selecting every matching result
 
-Selecting the whole page offers to escalate to **all N matching results** — the Gmail/Stripe pattern. It is a **virtual** selection: listkit does not load the other pages, it records the current search/filters plus whatever you untick afterwards.
+Picking any row offers to escalate to **all N matching results** — one click, with no detour through the page header. It is a **virtual** selection: listkit does not load the other pages, it records the current search/filters plus whatever you untick afterwards.
 
 ```tsx
 selection: {
