@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import type { RouterAdapter } from '../types/router'
+import { toReadableQuery } from '../utils/readableQuery'
 
 const listeners = new Set<() => void>()
 
@@ -39,7 +40,7 @@ export function useBrowserRouterAdapter(): RouterAdapter {
 				params.set(key, value)
 			}
 		}
-		const qs = params.toString()
+		const qs = toReadableQuery(params)
 		window.history.replaceState(
 			null,
 			'',

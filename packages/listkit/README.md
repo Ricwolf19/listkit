@@ -92,7 +92,7 @@ Every section below is also a searchable page on [thekits.dev](https://thekits.d
 - **Built-in cache** — responses are kept in memory with configurable `staleTime`. Returning to a recent page/filter serves data instantly; stale-while-revalidate refreshes silently in the background.
 - **Pluggable data hook** — inject your own `useListData` (e.g. TanStack Query) for background refetch, retries, and cross-component cache without coupling the package to any library.
 - **SSR-ready** — pass a server-fetched first page as `initialData` and the list renders real rows in the initial HTML (SEO, no loading flash, hydrates without a refetch). `buildListQuery` rebuilds the exact query on the server so it matches the client.
-- **Advanced filters** — `text`, `select`, `multi-select`, `date-range`, `number-range`, `boolean`; values are Zod-validated and synced to the URL. Filters can be arranged in 1 or 2 columns to save space.
+- **Advanced filters** — `text`, `select`, `multi-select`, `date-range`, `number-range`, `boolean`; values are Zod-validated and synced to the URL in a readable form (`f_status=pending,in_progress`), so a link can be shared and read. Filters can be arranged in 1 or 2 columns to save space.
 - **Column sorting** — mark columns `sortable`; headers cycle asc → desc → off, sync to the URL, and flow into the adapter (`query.sort`). The next page is prefetched on idle so forward pagination is instant.
 - **Router adapters** — sync list state to the URL via pluggable adapters: Next.js, React Router, or the framework-free browser adapter.
 - **Theming** — 8 built-in palettes or your own custom theme; set per-list or globally.
@@ -318,6 +318,19 @@ defineListConfig<Product>({
 ```
 
 Applied filters appear as removable chips above the list and sync to the URL. With an async adapter, read `query.filters` (an `ActiveFilterValue[]`) in your fetcher and translate to SQL/HTTP.
+
+Each filter is one `f_<id>` param in a readable form, so a link can be shared, read and written by hand:
+
+| Type           | In the URL                      |
+| -------------- | ------------------------------- |
+| `multi-select` | `f_status=pending,in_progress`  |
+| `select`       | `f_kind=with`                   |
+| `boolean`      | `f_active=true`                 |
+| `text`         | `f_name=ipad` (exact: `=ipad`)  |
+| `date-range`   | `f_date=2026-09-01..2026-09-30` |
+| `number-range` | `f_total=100..500`              |
+
+A range may be open on either side (`100..`, `..500`). Links in the JSON form earlier versions wrote keep opening.
 
 #### Default filter values
 

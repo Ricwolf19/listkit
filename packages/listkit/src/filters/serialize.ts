@@ -36,19 +36,152 @@ export function flattenFilters<T>(
 	return sections.flatMap(section => section.filters)
 }
 
-export const encodeFilterValue = (value: unknown): string =>
-	JSON.stringify(value)
+const RANGE_SEPARATOR = '..'
+const LIST_SEPARATOR = ','
+const EXACT_MARK = '='
+/** Marks a partial text whose own first character would read as a mark. */
+const PARTIAL_MARK = '~'
 
+/**
+ * Links and bookmarks made before the readable format hold JSON, and must keep
+ * opening. A readable value never starts like JSON: a text that would takes
+ * the partial mark, an option that would is written as JSON.
+ */
+const JSON_START = /^[[{"]/
+
+const escapeListItem = (item: string): string =>
+	item.replace(/%/g, '%25').replace(/,/g, '%2C')
+
+const unescapeListItem = (item: string): string =>
+	item.replace(/%2C/gi, ',').replace(/%25/g, '%')
+
+const formatRange = (from: unknown, to: unknown): string =>
+	from == null && to == null ? '' : `${from ?? ''}${RANGE_SEPARATOR}${to ?? ''}`
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * A filter value as the address bar shows it:
+ *
+ * | Type           | In the URL               |
+ * | -------------- | ------------------------ |
+ * | `multi-select` | `pending,in_progress`    |
+ * | `select`       | `with`                   |
+ * | `boolean`      | `true`                   |
+ * | `text`         | `ipad` (exact: `=ipad`)  |
+ * | `date-range`   | `2026-09-01..2026-09-30` |
+ * | `number-range` | `100..500`               |
+ *
+ * A range may be open on either side (`100..`, `..500`); an empty one encodes
+ * to `''`, which every adapter deletes. A value that is not the shape its type
+ * promises falls back to JSON, which {@link decodeFilterValue} still reads.
+ */
+export function encodeFilterValue(
+	type: FilterComponentType,
+	value: unknown
+): string {
+	switch (type) {
+		case 'multi-select': {
+			if (!Array.isArray(value)) break
+			const list = value
+				.map(item => escapeListItem(String(item)))
+				.join(LIST_SEPARATOR)
+			return JSON_START.test(list) ? JSON.stringify(value) : list
+		}
+		case 'select':
+			if (typeof value !== 'string') break
+			return JSON_START.test(value) ? JSON.stringify(value) : value
+		case 'boolean':
+			if (typeof value !== 'boolean') break
+			return String(value)
+		case 'text': {
+			if (!isRecord(value) || typeof value.value !== 'string') break
+			if (value.match === 'exact') return `${EXACT_MARK}${value.value}`
+			const needsMark =
+				value.value.startsWith(EXACT_MARK) ||
+				value.value.startsWith(PARTIAL_MARK) ||
+				JSON_START.test(value.value)
+			return needsMark ? `${PARTIAL_MARK}${value.value}` : value.value
+		}
+		case 'date-range':
+			if (!isRecord(value)) break
+			return formatRange(value.from, value.to)
+		case 'number-range':
+			if (!isRecord(value)) break
+			return formatRange(value.min, value.max)
+	}
+	return JSON.stringify(value)
+}
+
+const parseRange = (readable: string): [string, string] | null => {
+	const at = readable.indexOf(RANGE_SEPARATOR)
+	if (at < 0) return null
+	return [readable.slice(0, at), readable.slice(at + RANGE_SEPARATOR.length)]
+}
+
+const parseNumber = (raw: string): number | undefined => {
+	if (raw === '') return undefined
+	const parsed = Number(raw)
+	return Number.isFinite(parsed) ? parsed : undefined
+}
+
+/** The value a readable URL form stands for, before schema validation. */
+function readReadable(type: FilterComponentType, raw: string): unknown {
+	switch (type) {
+		case 'multi-select':
+			return raw.split(LIST_SEPARATOR).filter(Boolean).map(unescapeListItem)
+		case 'select':
+			return raw
+		case 'boolean':
+			return raw === 'true' ? true : raw === 'false' ? false : null
+		case 'text':
+			if (raw.startsWith(EXACT_MARK))
+				return { value: raw.slice(1), match: 'exact' }
+			return {
+				value: raw.startsWith(PARTIAL_MARK) ? raw.slice(1) : raw,
+				match: 'partial',
+			}
+		case 'date-range': {
+			const range = parseRange(raw)
+			if (!range) return null
+			const [from, to] = range
+			return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
+		}
+		case 'number-range': {
+			const range = parseRange(raw)
+			if (!range) return null
+			const [min, max] = [parseNumber(range[0]), parseNumber(range[1])]
+			return {
+				...(min === undefined ? {} : { min }),
+				...(max === undefined ? {} : { max }),
+			}
+		}
+		default:
+			return null
+	}
+}
+
+/**
+ * The applied value a URL param holds, in either form: the readable one
+ * {@link encodeFilterValue} writes, or the JSON every earlier version wrote —
+ * so a shared link or a bookmark keeps opening. Invalid or inactive values
+ * read as no filter.
+ */
 export function decodeFilterValue(
 	type: FilterComponentType,
 	raw: string | null
 ): unknown {
 	if (!raw) return null
 	let parsed: unknown
-	try {
-		parsed = JSON.parse(raw)
-	} catch {
-		return null
+	if (JSON_START.test(raw)) {
+		try {
+			parsed = JSON.parse(raw)
+		} catch {
+			return null
+		}
+	} else {
+		parsed = readReadable(type, raw)
 	}
 	const value = parseFilterValue(type, parsed)
 	if (value == null) return null
@@ -116,7 +249,7 @@ export function activeFiltersToParams(
 ): Record<string, string> {
 	const updates: Record<string, string> = {}
 	for (const a of active) {
-		updates[filterParamKey(a.id)] = encodeFilterValue(a.value)
+		updates[filterParamKey(a.id)] = encodeFilterValue(a.type, a.value)
 	}
 	return updates
 }

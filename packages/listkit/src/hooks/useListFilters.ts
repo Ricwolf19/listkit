@@ -84,12 +84,14 @@ export function useListFilters<T>({
 
 	const applyFilter = useCallback(
 		(id: string, value: unknown) => {
+			const def = flatDefs.find(candidate => candidate.id === id)
+			if (!def) return
 			params.setMany({
-				[filterParamKey(id)]: encodeFilterValue(value),
+				[filterParamKey(id)]: encodeFilterValue(def.type, value),
 				page: null,
 			})
 		},
-		[params]
+		[flatDefs, params]
 	)
 
 	const removeFilter = useCallback(

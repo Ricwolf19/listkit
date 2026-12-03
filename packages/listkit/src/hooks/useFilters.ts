@@ -46,7 +46,9 @@ export function useFilters<T>(
 		for (const def of defs) {
 			const value = draft[def.id]
 			const active = value != null && isFilterValueActive(def.type, value)
-			updates[filterParamKey(def.id)] = active ? encodeFilterValue(value) : null
+			updates[filterParamKey(def.id)] = active
+				? encodeFilterValue(def.type, value)
+				: null
 		}
 		updates.page = null
 		params.setMany(updates)

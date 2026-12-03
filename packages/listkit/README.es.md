@@ -90,7 +90,7 @@ Cada sección de abajo es también una página con buscador en [thekits.dev](htt
 - **Caché integrada** — las respuestas se mantienen en memoria con `staleTime` configurable. Volver a una página reciente muestra los datos al instante; stale-while-revalidate refresca silenciosamente en segundo plano.
 - **Hook de datos remplazable** — inyecta tu propio `useListData` (ej. TanStack Query) para refetch en segundo plano, reintentos y caché entre componentes sin acoplar el paquete a ninguna librería.
 - **Listo para SSR** — pasa la primera página obtenida en el servidor como `initialData` y la lista renderiza filas reales en el HTML inicial (SEO, sin flash de carga, hidrata sin volver a fetchear). `buildListQuery` reconstruye la query exacta en el servidor para que coincida con el cliente.
-- **Filtros avanzados** — `text`, `select`, `multi-select`, `date-range`, `number-range`, `boolean`; los valores son validados con Zod y sincronizados a la URL. Los filtros pueden organizarse en 1 o 2 columnas para ahorrar espacio.
+- **Filtros avanzados** — `text`, `select`, `multi-select`, `date-range`, `number-range`, `boolean`; los valores son validados con Zod y sincronizados a la URL en forma legible (`f_status=pending,in_progress`), así un enlace se puede compartir y leer. Los filtros pueden organizarse en 1 o 2 columnas para ahorrar espacio.
 - **Ordenamiento de columnas** — marca columnas como `sortable`; los encabezados ciclan asc → desc → off, sincronizan la URL y fluyen al adaptador (`query.sort`). La siguiente página se prefetch en idle para que la paginación hacia adelante sea instantánea.
 - **Adaptadores de router** — sincronizan el estado de la lista a la URL vía adaptadores remplazables: Next.js, React Router, o el adaptador de navegador sin framework.
 - **Theming** — 8 paletas integradas o tu propio tema personalizado; por lista o global.
@@ -316,6 +316,19 @@ defineListConfig<Product>({
 ```
 
 Los filtros aplicados aparecen como chips removibles sobre la lista y se sincronizan con la URL. Con un adaptador asíncrono, lee `query.filters` (un `ActiveFilterValue[]`) en tu fetcher y tradúcelo a SQL/HTTP.
+
+Cada filtro es un parámetro `f_<id>` en forma legible, así un enlace se puede compartir, leer y escribir a mano:
+
+| Tipo           | En la URL                       |
+| -------------- | ------------------------------- |
+| `multi-select` | `f_status=pending,in_progress`  |
+| `select`       | `f_kind=with`                   |
+| `boolean`      | `f_active=true`                 |
+| `text`         | `f_name=ipad` (exacto: `=ipad`) |
+| `date-range`   | `f_date=2026-09-01..2026-09-30` |
+| `number-range` | `f_total=100..500`              |
+
+Un rango puede quedar abierto de un lado (`100..`, `..500`). Los enlaces en el formato JSON de versiones anteriores siguen abriendo.
 
 #### Valores por defecto de los filtros
 

@@ -6,6 +6,7 @@ import { ListKitProvider } from './context/ListKitContext'
 import type { ColorTheme } from './theme/colorTheme'
 import type { ListLabels } from './types/labels'
 import type { RouterAdapter } from './types/router'
+import { toReadableQuery } from './utils/readableQuery'
 
 export type { RouterAdapter }
 
@@ -32,7 +33,7 @@ export function useNextRouterAdapter(): RouterAdapter {
 				params.set(key, value)
 			}
 		}
-		const query = params.toString()
+		const query = toReadableQuery(params)
 		// `scroll: false` so paging/filtering/sorting updates the URL in place
 		// instead of jumping the page to the top on every change.
 		router.replace(query ? `${pathname}?${query}` : pathname, {
@@ -89,7 +90,7 @@ export function useNextHistoryRouterAdapter(): RouterAdapter {
 				if (value === null || value === '') params.delete(key)
 				else params.set(key, value)
 			}
-			const query = params.toString()
+			const query = toReadableQuery(params)
 			const { pathname } = window.location
 			window.history.replaceState(
 				null,
