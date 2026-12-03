@@ -22,6 +22,7 @@ import {
 	toggleField,
 	visibleFields,
 } from '../../export/exportDialogState'
+import { useCanHover } from '../../hooks/useCanHover'
 import { type ColorTheme, getColorTheme } from '../../theme/colorTheme'
 import type {
 	ExportField,
@@ -97,6 +98,8 @@ export function ExportDialog<T>({
 	)
 	// Drag-to-reorder the chosen columns; the arrows stay for keyboard users.
 	const [dragIndex, setDragIndex] = useState<number | null>(null)
+	// Same rule as the column manager: on touch the arrows reorder, full size.
+	const canDrag = useCanHover()
 	const [overIndex, setOverIndex] = useState<number | null>(null)
 	const endDrag = () => {
 		setDragIndex(null)
@@ -365,21 +368,30 @@ export function ExportDialog<T>({
 								return (
 									<li
 										key={key}
-										draggable
-										onDragStart={() => setDragIndex(index)}
-										onDragEnter={() => setOverIndex(index)}
-										onDragOver={e => e.preventDefault()}
-										onDrop={() => {
-											if (dragIndex !== null) {
-												setState(prev =>
-													reorderSelected(prev, dragIndex, index)
-												)
-											}
-											endDrag()
-										}}
-										onDragEnd={endDrag}
+										draggable={canDrag || undefined}
+										onDragStart={
+											canDrag ? () => setDragIndex(index) : undefined
+										}
+										onDragEnter={
+											canDrag ? () => setOverIndex(index) : undefined
+										}
+										onDragOver={canDrag ? e => e.preventDefault() : undefined}
+										onDrop={
+											canDrag
+												? () => {
+														if (dragIndex !== null) {
+															setState(prev =>
+																reorderSelected(prev, dragIndex, index)
+															)
+														}
+														endDrag()
+													}
+												: undefined
+										}
+										onDragEnd={canDrag ? endDrag : undefined}
 										className={cn(
-											'relative flex cursor-grab items-center justify-between gap-2 px-3 py-1.5 text-sm text-gray-800 active:cursor-grabbing dark:text-gray-200',
+											'relative flex items-center justify-between gap-2 px-3 py-1.5 text-sm text-gray-800 dark:text-gray-200',
+											canDrag && 'cursor-grab active:cursor-grabbing',
 											dragIndex === index && 'opacity-40'
 										)}
 									>
@@ -392,7 +404,9 @@ export function ExportDialog<T>({
 											/>
 										)}
 										<span className='flex min-w-0 items-center gap-2'>
-											<GripVertical className='h-4 w-4 shrink-0 text-gray-300 dark:text-gray-600' />
+											{canDrag && (
+												<GripVertical className='h-4 w-4 shrink-0 text-gray-300 dark:text-gray-600' />
+											)}
 											<span className='text-xs text-gray-400 tabular-nums dark:text-gray-500'>
 												{index + 1}.
 											</span>
@@ -408,7 +422,10 @@ export function ExportDialog<T>({
 												}
 												disabled={index === 0}
 												aria-label={labels.moveUp}
-												className='flex h-6 w-6 cursor-pointer items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-30 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-400'
+												className={cn(
+													'flex cursor-pointer items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-30 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-400',
+													canDrag ? 'h-6 w-6' : 'h-9 w-9'
+												)}
 											>
 												<ChevronUp className='h-4 w-4' />
 											</button>
@@ -419,7 +436,10 @@ export function ExportDialog<T>({
 												}
 												disabled={index === chosen.length - 1}
 												aria-label={labels.moveDown}
-												className='flex h-6 w-6 cursor-pointer items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-30 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-400'
+												className={cn(
+													'flex cursor-pointer items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-30 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-gray-400',
+													canDrag ? 'h-6 w-6' : 'h-9 w-9'
+												)}
 											>
 												<ChevronDown className='h-4 w-4' />
 											</button>

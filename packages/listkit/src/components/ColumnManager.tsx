@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Columns3, GripVertical } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 
 import { useLabels } from '../context/ListKitContext'
+import { useCanHover } from '../hooks/useCanHover'
 import type { ColumnPrefItem } from '../hooks/useColumnPrefs'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useOutsideClick } from '../hooks/useOutsideClick'
@@ -42,14 +43,19 @@ export function ColumnManagerPanel({
 	const theme = getColorTheme(colorTheme)
 	const [dragIndex, setDragIndex] = useState<number | null>(null)
 	const [overIndex, setOverIndex] = useState<number | null>(null)
+	// Native drag-and-drop barely works on touch; there the arrows are the way
+	// to reorder, so they get a finger-sized target instead.
+	const canDrag = useCanHover()
 
 	const endDrag = () => {
 		setDragIndex(null)
 		setOverIndex(null)
 	}
 
-	const arrow =
-		'flex h-6 w-6 items-center justify-center rounded text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 disabled:cursor-not-allowed disabled:opacity-30'
+	const arrow = cn(
+		'flex items-center justify-center rounded text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 disabled:cursor-not-allowed disabled:opacity-30',
+		canDrag ? 'h-6 w-6' : 'h-9 w-9'
+	)
 
 	return (
 		<div>
@@ -76,15 +82,19 @@ export function ColumnManagerPanel({
 						return (
 							<li
 								key={item.key}
-								draggable
-								onDragStart={() => setDragIndex(index)}
-								onDragEnter={() => setOverIndex(index)}
-								onDragOver={e => e.preventDefault()}
-								onDrop={() => {
-									if (dragIndex !== null) onReorder(dragIndex, index)
-									endDrag()
-								}}
-								onDragEnd={endDrag}
+								draggable={canDrag || undefined}
+								onDragStart={canDrag ? () => setDragIndex(index) : undefined}
+								onDragEnter={canDrag ? () => setOverIndex(index) : undefined}
+								onDragOver={canDrag ? e => e.preventDefault() : undefined}
+								onDrop={
+									canDrag
+										? () => {
+												if (dragIndex !== null) onReorder(dragIndex, index)
+												endDrag()
+											}
+										: undefined
+								}
+								onDragEnd={canDrag ? endDrag : undefined}
 								className={cn(
 									'relative flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700',
 									dragIndex === index && 'opacity-40'
@@ -98,7 +108,9 @@ export function ColumnManagerPanel({
 										)}
 									/>
 								)}
-								<GripVertical className='h-4 w-4 shrink-0 cursor-grab text-gray-300 active:cursor-grabbing' />
+								{canDrag && (
+									<GripVertical className='h-4 w-4 shrink-0 cursor-grab text-gray-300 active:cursor-grabbing dark:text-gray-600' />
+								)}
 								<Checkbox
 									checked={item.visible}
 									onChange={() => onToggle(item.key)}

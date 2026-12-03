@@ -68,9 +68,12 @@ export function FilterRangeSlider({
 			const up = () => {
 				window.removeEventListener('pointermove', move)
 				window.removeEventListener('pointerup', up)
+				window.removeEventListener('pointercancel', up)
 			}
 			window.addEventListener('pointermove', move)
 			window.addEventListener('pointerup', up)
+			// A gesture the browser takes over ends in `pointercancel`, never `up`.
+			window.addEventListener('pointercancel', up)
 		}
 
 	const onKey =
@@ -116,6 +119,8 @@ export function FilterRangeSlider({
 							onKeyDown={onKey(thumb)}
 							className={cn(
 								'absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-full border-2 border-white bg-white shadow ring-1 ring-gray-300 focus:outline-none focus-visible:ring-2 active:cursor-grabbing',
+								// A finger-sized hit area around the 16px thumb, drawn by nothing.
+								"before:absolute before:-inset-3 before:content-['']",
 								theme.focusRing
 							)}
 							style={{ left: `${pct(n)}%` }}

@@ -8,6 +8,7 @@ import {
 } from 'react'
 
 import { useLabels } from '../context/ListKitContext'
+import { useCanHover } from '../hooks/useCanHover'
 import { useIsNarrow } from '../hooks/useIsNarrow'
 import { type ColorTheme } from '../theme/colorTheme'
 import {
@@ -348,6 +349,11 @@ export function Table<T>({
 }: TableProps<T>) {
 	const labels = useLabels()
 	const isNarrow = useIsNarrow()
+	// Touch has no hover and no precise pointer: the resize grip needs a
+	// finger-sized target, and header drag-to-reorder (native HTML5 drag, which
+	// touch browsers barely support) would hijack the long-press instead.
+	const canHover = useCanHover()
+	const headerDraggable = reorderable && canHover
 	const tone = getSurfaceTones(tones)
 	const [dragKey, setDragKey] = useState<string | null>(null)
 	const rafRef = useRef(0)
@@ -469,8 +475,12 @@ export function Table<T>({
 	const startResize = (e: React.PointerEvent, key: string) => {
 		e.preventDefault()
 		e.stopPropagation()
-		const th = (e.currentTarget as HTMLElement).closest('th')
+		const handle = e.currentTarget as HTMLElement
+		const th = handle.closest('th')
 		if (!th) return
+		// Captured, so a finger that drifts off the 8px grip keeps resizing
+		// instead of handing the gesture to the table's horizontal scroll.
+		handle.setPointerCapture?.(e.pointerId)
 		resizingRef.current = true
 		const startX = e.clientX
 		const startWidth = th.getBoundingClientRect().width
@@ -490,9 +500,17 @@ export function Table<T>({
 			}, 0)
 			document.removeEventListener('pointermove', onMove)
 			document.removeEventListener('pointerup', onUp)
+			document.removeEventListener('pointercancel', onUp)
+			handle.removeEventListener('lostpointercapture', onUp)
 		}
 		document.addEventListener('pointermove', onMove)
 		document.addEventListener('pointerup', onUp)
+		// A browser that takes the gesture over (a scroll, a system swipe) ends
+		// the stream with `pointercancel`, never `pointerup`. Unhandled, the
+		// listeners leaked and `resizingRef` stayed set, refusing every later
+		// header drag.
+		document.addEventListener('pointercancel', onUp)
+		handle.addEventListener('lostpointercapture', onUp)
 	}
 
 	// Double-click the resize handle to size a column to its widest visible cell
@@ -602,9 +620,9 @@ export function Table<T>({
 									key={col.key}
 									scope='col'
 									data-col={col.key}
-									draggable={reorderable || undefined}
+									draggable={headerDraggable || undefined}
 									onDragStart={
-										reorderable
+										headerDraggable
 											? e => {
 													if (resizingRef.current) {
 														e.preventDefault()
@@ -614,9 +632,11 @@ export function Table<T>({
 												}
 											: undefined
 									}
-									onDragOver={reorderable ? e => e.preventDefault() : undefined}
+									onDragOver={
+										headerDraggable ? e => e.preventDefault() : undefined
+									}
 									onDrop={
-										reorderable
+										headerDraggable
 											? () => {
 													if (dragKey && dragKey !== col.key) {
 														onReorderColumn?.(dragKey, col.key)
@@ -625,7 +645,9 @@ export function Table<T>({
 												}
 											: undefined
 									}
-									onDragEnd={reorderable ? () => setDragKey(null) : undefined}
+									onDragEnd={
+										headerDraggable ? () => setDragKey(null) : undefined
+									}
 									aria-sort={
 										activeDir === 'asc'
 											? 'ascending'
@@ -653,7 +675,7 @@ export function Table<T>({
 											tone.headerBg,
 											Z_PINNED_HEADER
 										).className,
-										reorderable && 'cursor-grab active:cursor-grabbing',
+										headerDraggable && 'cursor-grab active:cursor-grabbing',
 										dragKey === col.key && 'opacity-40',
 										showTooltip && 'group'
 									)}
@@ -701,9 +723,21 @@ export function Table<T>({
 											onDragStart={e => e.stopPropagation()}
 											onClick={e => e.stopPropagation()}
 											title={labels.autofitColumn}
-											className='absolute top-0 right-0 z-10 flex h-full w-2 cursor-col-resize touch-none items-center justify-center'
+											className={cn(
+												'absolute top-0 right-0 z-10 flex h-full cursor-col-resize touch-none items-center justify-center',
+												canHover ? 'w-2' : 'w-6'
+											)}
 										>
-											<span className='h-1/2 w-px bg-gray-300 transition-colors group-hover:bg-gray-400' />
+											<span
+												className={cn(
+													'transition-colors',
+													// No hover on touch to reveal it: a visible grip is
+													// the only way to know the column can be dragged.
+													canHover
+														? 'h-1/2 w-px bg-gray-300 group-hover:bg-gray-400 dark:bg-gray-600'
+														: 'h-5 w-1 rounded-full bg-gray-300 dark:bg-gray-600'
+												)}
+											/>
 										</span>
 									)}
 								</th>
