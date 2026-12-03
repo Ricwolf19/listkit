@@ -399,6 +399,7 @@ export function ListView<T>({
 		handlePageSizeChange,
 		data: rows,
 		isLoading: dataLoading,
+		isFetching,
 		error,
 		viewType,
 		handleViewChange,
@@ -1024,6 +1025,7 @@ export function ListView<T>({
 						itemsPerPage={pagination.itemsPerPage}
 						onPageChange={handlePageChange}
 						isLoading={isLoading}
+						isFetching={isFetching}
 						colorTheme={colorTheme}
 						className={paginationClassName}
 						variant={paginationVariant}

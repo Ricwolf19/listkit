@@ -23,6 +23,7 @@ import type {
 	ListDataSeed,
 	ListQuery,
 	ListResult,
+	UseListDataHook,
 } from './types/data'
 
 /** Root segment of every listkit React Query key, so lists are easy to target. */
@@ -85,7 +86,7 @@ export function useReactQueryListData<T>(
 	staleTime?: number,
 	seed?: ListDataSeed<T>,
 	listId?: string
-): ListResult<T> & { isLoading: boolean; error: Error | null } {
+): ReturnType<UseListDataHook<T>> {
 	return useListDataWith(
 		DEFAULT_OPTIONS,
 		adapter,
@@ -123,7 +124,7 @@ function useListDataWith<T>(
 	staleTime?: number,
 	seed?: ListDataSeed<T>,
 	listId?: string
-): ListResult<T> & { isLoading: boolean; error: Error | null } {
+): ReturnType<UseListDataHook<T>> {
 	const seedData =
 		seed && JSON.stringify(seed.query) === JSON.stringify(query)
 			? seed.data
@@ -162,6 +163,7 @@ function useListDataWith<T>(
 		...(data?.meta ? { meta: data.meta } : {}),
 		isLoading:
 			isLoading || (!!options.skeletonOnPlaceholder && isPlaceholderData),
+		isFetching: isPlaceholderData,
 		error: error ?? null,
 	}
 }
@@ -186,7 +188,7 @@ export const createReactQueryListData =
 		staleTime?: number,
 		seed?: ListDataSeed<T>,
 		listId?: string
-	): ListResult<T> & { isLoading: boolean; error: Error | null } =>
+	): ReturnType<UseListDataHook<T>> =>
 		useListDataWith(
 			options,
 			adapter,

@@ -111,4 +111,14 @@ export type UseListDataHook<T> = (
 	seed?: ListDataSeed<T>,
 	/** List identity used to namespace the cache so distinct lists never collide. */
 	listId?: string
-) => ListResult<T> & { isLoading: boolean; error: Error | null }
+) => ListResult<T> & {
+	isLoading: boolean
+	/**
+	 * A new query is in flight while the previous page stays on screen (a
+	 * placeholder page). `isLoading` stays false so the rows do not flash to
+	 * skeletons; the pagination bar shows a spinner instead, so a change like
+	 * 20 to 200 rows per page never looks like nothing happened.
+	 */
+	isFetching?: boolean
+	error: Error | null
+}

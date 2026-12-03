@@ -168,14 +168,13 @@ export function useListState<T>({
 		[initialData, initialQuery]
 	)
 
-	const { data, total, isLoading, error } = useListData(
-		adapter,
-		query,
-		refreshToken,
-		staleTime,
-		seed,
-		listId
-	)
+	const {
+		data,
+		total,
+		isLoading,
+		isFetching = false,
+		error,
+	} = useListData(adapter, query, refreshToken, staleTime, seed, listId)
 
 	const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
@@ -239,6 +238,7 @@ export function useListState<T>({
 		handlePageSizeChange,
 		data,
 		isLoading,
+		isFetching,
 		error,
 		viewType,
 		handleViewChange,

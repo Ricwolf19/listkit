@@ -1578,7 +1578,7 @@ import { useReactQueryListData, invalidateList } from 'listkit/react-query'
 />
 ```
 
-The hook keys each page by the list's `config.id` + query, honors the `staleTime` listkit passes, keeps the current rows visible while the next page loads (`keepPreviousData`), and uses an SSR `seed` as `initialData` when present.
+The hook keys each page by the list's `config.id` + query, honors the `staleTime` listkit passes, keeps the current rows visible while the next page loads (`keepPreviousData`), and uses an SSR `seed` as `initialData` when present. While those kept rows are on screen it reports `isFetching`, which the pagination bar shows as a spinner beside the rows-per-page control — so going from 20 to 200 rows says it is working instead of looking frozen. A hook of your own can return `isFetching` for the same effect.
 
 `@tanstack/react-query` is an **optional peer dependency** — install it only if you use this module.
 

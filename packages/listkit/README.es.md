@@ -1571,7 +1571,7 @@ import { useReactQueryListData, invalidateList } from 'listkit/react-query'
 />
 ```
 
-El hook indexa cada página por el `config.id` de la lista + la query, respeta el `staleTime` que listkit le pasa, mantiene las filas actuales mientras carga la siguiente página (`keepPreviousData`) y usa un `seed` de SSR como `initialData` si existe.
+El hook indexa cada página por el `config.id` de la lista + la query, respeta el `staleTime` que listkit le pasa, mantiene las filas actuales mientras carga la siguiente página (`keepPreviousData`) y usa un `seed` de SSR como `initialData` si existe. Mientras esas filas siguen en pantalla reporta `isFetching`, que la barra de paginación muestra como un spinner junto al selector de filas por página — así pasar de 20 a 200 filas avisa que está trabajando en vez de parecer congelado. Un hook propio puede devolver `isFetching` para lo mismo.
 
 `@tanstack/react-query` es una **peer dependency opcional** — instálala solo si usas este módulo.
 

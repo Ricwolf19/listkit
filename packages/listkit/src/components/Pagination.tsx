@@ -35,6 +35,12 @@ export type PaginationProps = {
 	itemsPerPage: number
 	onPageChange: (page: number) => void
 	isLoading?: boolean
+	/**
+	 * A new page is loading while the previous one stays on screen. Shows a
+	 * spinner beside the rows-per-page control (or the range, without one),
+	 * where the change was made.
+	 */
+	isFetching?: boolean
 	colorTheme?: ColorTheme
 	className?: string
 	variant?: PaginationVariant
@@ -95,6 +101,7 @@ export function Pagination({
 	itemsPerPage,
 	onPageChange,
 	isLoading = false,
+	isFetching = false,
 	colorTheme = 'red',
 	className,
 	variant = 'sticky',
@@ -123,6 +130,19 @@ export function Pagination({
 
 	const arrowBtn = 'h-9 w-9 p-2 text-gray-600 dark:text-gray-400'
 
+	// `isLoading` already swaps the range for its own spinner.
+	const refreshing = isFetching && !isLoading
+	const spinner = (
+		<span
+			role='status'
+			aria-label={labels.loading}
+			className={cn(
+				'h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-gray-300 dark:border-gray-600',
+				theme.paginationSpinnerBorder
+			)}
+		/>
+	)
+
 	const isFixed = variant === 'fixed'
 	const base =
 		'flex items-center justify-between gap-4 border-gray-200 dark:border-gray-800 px-4 py-3 sm:px-6'
@@ -133,7 +153,7 @@ export function Pagination({
 		// so anything lower lets a pinned checkbox or actions column paint over
 		// the bar as rows scroll past it. The tie against the pinned header
 		// resolves to the bar, which renders after the table in the DOM; the
-		// filter sidebar (`z-50`) and popups (`z-60`) stay above it.
+		// overlay tier (`z-100`) and popups (`z-110`) stay above it.
 		variant === 'sticky' &&
 			// Floating card in the content flow — never spans full width, so it sits
 			// above the list without overlapping a page footer or an app sidebar.
@@ -186,22 +206,18 @@ export function Pagination({
 							label: String(size),
 						}))}
 						onChange={size => pageSize.onChange(Number(size))}
-						disabled={isLoading}
+						disabled={isLoading || refreshing}
 						aria-label={labels.rowsPerPage}
 						colorTheme={colorTheme}
 					/>
+					{refreshing && spinner}
 				</div>
 			)}
 
 			<div className='min-w-0 flex-1 truncate text-xs text-gray-600 sm:text-sm dark:text-gray-400'>
 				{isLoading ? (
 					<span className='inline-flex items-center gap-2'>
-						<span
-							className={cn(
-								'h-3 w-3 animate-spin rounded-full border-2 border-gray-300 dark:border-gray-600',
-								theme.paginationSpinnerBorder
-							)}
-						/>
+						{spinner}
 						<span className='hidden sm:inline'>{labels.loading}</span>
 					</span>
 				) : totalItems === 0 ? (
@@ -213,6 +229,7 @@ export function Pagination({
 					// ("1–12 of 23"); the "Page X of Y" part is hidden because the
 					// controls already render a compact "X / Y" indicator.
 					<div className='flex items-center gap-3 whitespace-nowrap'>
+						{refreshing && !pageSize && spinner}
 						<span>
 							<span className='hidden text-gray-500 sm:inline dark:text-gray-400'>
 								{labels.showing}{' '}
