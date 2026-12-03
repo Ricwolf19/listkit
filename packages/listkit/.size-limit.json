@@ -16,7 +16,7 @@
 		"name": "/next — useNextRouterAdapter (ESM)",
 		"path": "dist/next.js",
 		"import": "{ useNextRouterAdapter }",
-		"limit": "3 KB",
+		"limit": "3.1 KB",
 		"ignore": ["react", "react-dom", "next"]
 	},
 	{

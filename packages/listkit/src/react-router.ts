@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import type { RouterAdapter } from './types/router'
-import { toReadableQuery } from './utils/readableQuery'
+import { createQueryWriter } from './utils/queryWriter'
 
 export type { RouterAdapter }
 
@@ -10,23 +11,17 @@ export type { RouterAdapter }
  * component rendered within a `<Router>` (typically where you render
  * `<ListKitProvider>`). It reads the current query string reactively and writes
  * updates with `navigate`, through `toReadableQuery` — `setSearchParams` would
- * percent-encode the commas of a readable filter (`f_status=a,b`).
+ * percent-encode the commas of a readable filter (`f_status=a,b`). Writes made
+ * before the router re-renders build on each other (`createQueryWriter`).
  */
 export function useReactRouterAdapter(): RouterAdapter {
 	const [searchParams] = useSearchParams()
 	const navigate = useNavigate()
 	const { hash } = useLocation()
+	const [write] = useState(createQueryWriter)
 
 	const commit = (updates: Record<string, string | null>) => {
-		const params = new URLSearchParams(searchParams)
-		for (const [key, value] of Object.entries(updates)) {
-			if (value === null || value === '') {
-				params.delete(key)
-			} else {
-				params.set(key, value)
-			}
-		}
-		const query = toReadableQuery(params)
+		const query = write(searchParams, updates)
 		navigate({ search: query ? `?${query}` : '', hash }, { replace: true })
 	}
 

@@ -1,11 +1,12 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { ListView, type ListViewProps } from './components/ListView'
 import { ListKitProvider } from './context/ListKitContext'
 import type { ColorTheme } from './theme/colorTheme'
 import type { ListLabels } from './types/labels'
 import type { RouterAdapter } from './types/router'
+import { createQueryWriter } from './utils/queryWriter'
 import { toReadableQuery } from './utils/readableQuery'
 
 export type { RouterAdapter }
@@ -17,23 +18,18 @@ export type { RouterAdapter }
  *
  * @remarks
  * It's a hook — call it inside a Client Component. Reads the query string
- * reactively via `useSearchParams` and writes updates via `router.replace`.
+ * reactively via `useSearchParams` and writes updates via `router.replace`;
+ * writes made before the router re-renders build on each other
+ * (`createQueryWriter`).
  */
 export function useNextRouterAdapter(): RouterAdapter {
 	const searchParams = useSearchParams()
 	const router = useRouter()
 	const pathname = usePathname()
+	const [write] = useState(createQueryWriter)
 
 	const commit = (updates: Record<string, string | null>) => {
-		const params = new URLSearchParams(searchParams.toString())
-		for (const [key, value] of Object.entries(updates)) {
-			if (value === null || value === '') {
-				params.delete(key)
-			} else {
-				params.set(key, value)
-			}
-		}
-		const query = toReadableQuery(params)
+		const query = write(searchParams, updates)
 		// `scroll: false` so paging/filtering/sorting updates the URL in place
 		// instead of jumping the page to the top on every change.
 		router.replace(query ? `${pathname}?${query}` : pathname, {
