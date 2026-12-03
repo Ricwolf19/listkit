@@ -230,7 +230,7 @@ export function SelectionBar<T>({
 	}
 
 	return (
-		<div className='mt-2 mb-3 flex flex-col gap-2.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:py-2 dark:border-gray-800 dark:bg-gray-900'>
+		<div className='mt-2 mb-3 flex flex-col gap-2.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:py-2 dark:border-gray-800 dark:bg-gray-900'>
 			{/* Count + clear: a self-contained row on mobile (count left, clear right). */}
 			<div className='flex items-center justify-between gap-3 sm:justify-start'>
 				<span className='flex items-center gap-2.5'>

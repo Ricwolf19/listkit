@@ -1204,7 +1204,7 @@ defineListConfig<Product>({
 
 ### Tarjetas totalmente personalizadas (`bareCard`)
 
-Por defecto cada `card` está envuelta en el `<Card>` de listkit (borde, padding, sombra). Pon `bareCard: true` para renderizar tu salida de `card` directamente — inserta tu propio componente de tarjeta sin doble chrome:
+Por defecto cada `card` está envuelta en el `<Card>` de listkit (borde, padding). Pon `bareCard: true` para renderizar tu salida de `card` directamente — inserta tu propio componente de tarjeta sin doble chrome:
 
 ```tsx
 defineListConfig<Post>({
@@ -1865,7 +1865,7 @@ defineListConfig({ tones: 'slate' /* … */ })
 // custom — todo background opaco: las celdas pinned heredan el de la fila
 defineListConfig({
 	tones: {
-		container: 'border-indigo-100 bg-white shadow-sm',
+		container: 'border-indigo-100 bg-white',
 		headerBg: 'bg-indigo-50',
 		headerText: 'text-indigo-700',
 		headerDivider: 'border-indigo-200',

@@ -12,7 +12,7 @@ export type BuiltInSurfaceTone = 'gray' | 'slate' | 'zinc' | 'contrast'
  * siblings.
  */
 export type SurfaceTones = {
-	/** Panel around the table and each default card: border color, bg, shadow. */
+	/** Panel around the table and each default card: border color, bg. */
 	container: string
 	/** Header cells' background — opaque, also used for pinned header cells. */
 	headerBg: string
@@ -30,8 +30,7 @@ export type SurfaceTones = {
 
 const tones: Record<BuiltInSurfaceTone, SurfaceTones> = {
 	gray: {
-		container:
-			'border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900',
+		container: 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900',
 		headerBg: 'bg-gray-50 dark:bg-gray-800',
 		headerText: 'text-gray-600 dark:text-gray-400',
 		headerDivider: 'border-gray-300 dark:border-gray-600',
@@ -43,7 +42,7 @@ const tones: Record<BuiltInSurfaceTone, SurfaceTones> = {
 	},
 	slate: {
 		container:
-			'border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900',
+			'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
 		headerBg: 'bg-slate-50 dark:bg-slate-800',
 		headerText: 'text-slate-600 dark:text-slate-400',
 		headerDivider: 'border-slate-300 dark:border-slate-600',
@@ -54,8 +53,7 @@ const tones: Record<BuiltInSurfaceTone, SurfaceTones> = {
 		divider: 'divide-slate-100 dark:divide-slate-800',
 	},
 	zinc: {
-		container:
-			'border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900',
+		container: 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900',
 		headerBg: 'bg-zinc-50 dark:bg-zinc-800',
 		headerText: 'text-zinc-600 dark:text-zinc-400',
 		headerDivider: 'border-zinc-300 dark:border-zinc-600',
@@ -67,8 +65,7 @@ const tones: Record<BuiltInSurfaceTone, SurfaceTones> = {
 	},
 	// An inverted header over plain rows — the "report" look.
 	contrast: {
-		container:
-			'border-gray-300 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900',
+		container: 'border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900',
 		headerBg: 'bg-gray-900 dark:bg-gray-950',
 		headerText: 'text-gray-300 dark:text-gray-400',
 		headerDivider: 'border-gray-900 dark:border-gray-950',

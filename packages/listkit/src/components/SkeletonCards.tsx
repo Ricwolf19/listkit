@@ -18,7 +18,7 @@ export function SkeletonCards({
 			{Array.from({ length: count }, (_, i) => (
 				<div
 					key={i}
-					className='rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900'
+					className='rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900'
 				>
 					<div className='mb-3 flex items-start justify-between'>
 						<div className='flex-1'>

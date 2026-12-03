@@ -732,7 +732,7 @@ export type ListConfig<T> = {
 	card?: ((item: T, ctx: CardContext<T>) => ReactNode) | false
 	/**
 	 * Render `card` output directly, without listkit's default `<Card>` chrome
-	 * (border/padding/shadow). Use it to drop in a fully custom card component.
+	 * (border/padding). Use it to drop in a fully custom card component.
 	 * Ignored by auto-generated cards, which own their own layout.
 	 */
 	bareCard?: boolean

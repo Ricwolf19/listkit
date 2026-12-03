@@ -18,7 +18,7 @@ export function SkeletonTable({
 		<div className='overflow-x-auto'>
 			<style>{shimmerStyle}</style>
 			<div className='inline-block min-w-full align-middle'>
-				<div className='overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900'>
+				<div className='overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900'>
 					<table className='min-w-full divide-y divide-gray-200 dark:divide-gray-800'>
 						{hasHeader && (
 							<thead className='bg-gray-100 dark:bg-gray-800'>
